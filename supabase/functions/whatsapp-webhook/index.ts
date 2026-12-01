@@ -327,7 +327,7 @@ Deno.serve(async (req) => {
 
           const phoneId = v.metadata?.phone_number_id;
           const { data: cliente } = await supabase.from("clientes")
-            .select("id, agente_ativo, agente_ativado_em, orbia_limite_mes, orbia_modelo").eq("wa_phone_number_id", phoneId)
+            .select("id, agente_ativo, agente_ativado_em, orbia_limite_mes, orbia_modelo, orbia_teste_wa_ids").eq("wa_phone_number_id", phoneId)
             .maybeSingle<ClienteAgente>();
           if (!cliente) { console.warn("Número não cadastrado:", phoneId); continue; }
 

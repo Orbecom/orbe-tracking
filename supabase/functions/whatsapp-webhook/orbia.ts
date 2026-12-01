@@ -17,7 +17,7 @@ const CLIENTE_ORBE = "a3331950-4ab3-4c5d-b26b-9a89cb7f08c8";
 
 export type ClienteAgente = {
   id: string; agente_ativo: boolean; agente_ativado_em: string | null;
-  orbia_limite_mes?: number | null; orbia_modelo?: string | null;
+  orbia_limite_mes?: number | null; orbia_modelo?: string | null; orbia_teste_wa_ids?: string | null;
 };
 
 // Espera antes de responder: junta mensagens enviadas em sequência numa resposta só
@@ -172,7 +172,7 @@ async function avisarVendedor(sb: SupabaseClient, clienteId: string, waId: strin
       signal: AbortSignal.timeout(15000),
       body: JSON.stringify(qualificado
         ? { cliente: clienteId, titulo: `Lead qualificado: ${lead?.nome || waId}`, texto: qualificado.resumo || `${lead?.nome || waId} aceitou falar com você. Responda pelo WhatsApp.`, tag: `qualificado-${waId}` }
-        : { cliente: clienteId, titulo: "A IA parou", texto: `${lead?.nome || waId} está esperando você no WhatsApp.` }),
+        : { cliente: clienteId, titulo: "A IA parou", texto: `${lead?.nome || waId} está esperando você no WhatsApp.`, url: "/#orbia" }),
     });
     if (!r.ok) console.warn("Orbia: push não enviado", r.status, (await r.text()).slice(0, 200));
   } catch (e) {
@@ -472,8 +472,8 @@ export async function atenderComOrbia(sb: SupabaseClient, cliente: ClienteAgente
     if (!texto) return;
     const waId = String(m.from);
 
-    // Modo de teste: com orbia_teste_wa_ids preenchido, a Orbia só atende esses números
-    const listaTeste = ((await lerConfig(sb, "orbia_teste_wa_ids")) ?? "")
+    // Modo de teste: com a lista de teste do cliente preenchida (clientes.orbia_teste_wa_ids), a Orbia só atende esses números
+    const listaTeste = (cliente.orbia_teste_wa_ids ?? "")
       .split(/[,\s]+/).map((s) => s.replace(/\D/g, "")).filter(Boolean);
     if (listaTeste.length && !listaTeste.includes(waId)) return;
 
@@ -549,6 +549,9 @@ export async function atenderComOrbia(sb: SupabaseClient, cliente: ClienteAgente
     await sb.from("agente_mensagens")
       .insert({ conversa_id: conversa.id, papel: "orbia", texto: r.resposta, wa_message_id: idEnviada });
     await registrarPrimeiraResposta(sb, cliente.id, waId, "orbia");
+    // Etiqueta "Atendido pela IA" no lead (falha aqui não atrapalha a conversa)
+    const { error: eAt } = await sb.rpc("marcar_atendido_pela_ia", { p_cliente: cliente.id, p_wa_id: waId });
+    if (eAt) console.warn("Orbia: não marquei a etiqueta Atendido pela IA", eAt.message);
 
     if (r.transferir) {
       const agora = new Date().toISOString();
