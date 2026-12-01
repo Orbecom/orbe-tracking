@@ -1054,6 +1054,7 @@ async function abrirApp() {
   const volta = (() => { try { return JSON.parse(sessionStorage.getItem("orbia_pkce") || "null"); } catch (_) { return null; } })();
   if (code && volta) await concluirOAuthOrbia(code, volta);
   if (location.hash === "#orbia" || (code && volta)) { estado.aba = "orbia"; irAba("orbia", { semHash: false }); } else recarregar();
+  abrirLeadDoHash();
 }
 
 $("#sel-cliente").addEventListener("change", async (e) => {
@@ -2513,7 +2514,17 @@ $("#orb-form").addEventListener("submit", async (e) => {
   toast("Instruções salvas"); carregarInstrucoesOrbia();
 });
 
-window.addEventListener("hashchange", () => { if (location.hash === "#orbia" && !$("#tela-app").classList.contains("hide")) irAba("orbia", { semHash: true }); });
+// Aviso push "Lead qualificado": abre direto o lead (#lead=<id>)
+async function abrirLeadDoHash() {
+  const m = /^#lead=([0-9a-f-]{36})$/i.exec(location.hash); if (!m || $("#tela-app").classList.contains("hide")) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  const { data: lead } = await sb.from("leads").select("id, canal, wa_id, ig_username, fb_psid, nome, origem, tags, anuncio_titulo, status, etapa_id, valor_venda, vendido_em, compras, capi_enviado_em, capi_erro, ctwa_clid, criado_em, ultima_mensagem_em, cliente_id").eq("id", m[1]).maybeSingle();
+  if (!lead) { toast("Não encontrei esse lead"); return; }
+  if (lead.cliente_id !== estado.cliente) { estado.cliente = lead.cliente_id; $("#sel-cliente").value = lead.cliente_id; await carregarEtapas(); }
+  estado.detalhe = { lead, notas: null };
+  abrirDetalhe(lead.id);
+}
+window.addEventListener("hashchange", () => { abrirLeadDoHash(); if (location.hash === "#orbia" && !$("#tela-app").classList.contains("hide")) irAba("orbia", { semHash: true }); });
 iniciar();
 </script>
 </body>
