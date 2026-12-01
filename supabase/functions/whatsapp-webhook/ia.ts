@@ -84,7 +84,7 @@ export async function responderOpenRouter(chave: string, modelo: string, prompt:
 export async function transcreverOpenRouter(chave: string, base64: string, mime: string): Promise<string | null> {
   const formato = mime.includes("ogg") ? "ogg" : mime.includes("mpeg") || mime.includes("mp3") ? "mp3"
     : mime.includes("mp4") || mime.includes("m4a") || mime.includes("aac") ? "m4a" : mime.includes("wav") ? "wav" : "ogg";
-  for (const modelo of ["openai/whisper-1", "openai/whisper-large-v3"]) {
+  for (const modelo of ["openai/whisper-large-v3-turbo", "openai/whisper-large-v3"]) {
     const inicio = Date.now();
     try {
       const r = await fetch(`${OR}/audio/transcriptions`, {
