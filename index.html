@@ -380,6 +380,7 @@ tfoot tr[style] td{font-weight:400;background:transparent}
       </select>
       <button id="btn-novidades" class="btn btn-fantasma sino" type="button" aria-label="Novidades do aplicativo" title="Novidades">🔔<span class="pt hide" id="pt-novidades"></span></button>
       <span class="quebra"></span>
+      <button id="btn-push" class="btn btn-fantasma btn-p hide" type="button" title="Receber avisos no celular quando a IA parar">🔔 Ativar avisos</button>
       <button id="btn-conexoes" class="btn btn-fantasma btn-p sino" type="button">Conexões<span class="pt hide" id="pt-conexoes"></span></button>
       <button id="btn-tema" class="btn btn-fantasma btn-tema" aria-label="Alternar tema claro/escuro" title="Alternar tema">☾</button>
       <button id="btn-sair" class="btn btn-fantasma" style="padding:9px 12px">Sair</button>
@@ -912,7 +913,7 @@ async function abrirApp() {
   estado.cliente = estado.clientes.find((c) => c.id === salvo)?.id || estado.clientes[0].id;
   sel.value = estado.cliente;
   definirVisao(ler("orbe_visao_leads", "lista"));
-  ouvirTempoReal();
+  ouvirTempoReal(); carregarAlertasIA(); estadoPush();
   await carregarEtapas();
   recarregar();
 }
@@ -921,7 +922,7 @@ $("#sel-cliente").addEventListener("change", async (e) => {
   estado.cliente = e.target.value; estado.filtro = "todos"; estado.filtroOrigem = "todas"; estado.filtroTag = "todas";
   $("#filtro-origem").value = "todas";
   gravar("orbe_cliente", estado.cliente);
-  ouvirTempoReal(); await carregarEtapas(); recarregar();
+  estado.iaParou = []; ouvirTempoReal(); carregarAlertasIA(); await carregarEtapas(); recarregar();
 });
 $("#sel-periodo").addEventListener("change", recarregar);
 
@@ -1325,14 +1326,27 @@ const NOVIDADES = [
   { id: "2026-11-12-app", data: "12/11/2026", titulo: "Login por senha e app no celular", texto: "O acesso agora é por e-mail e senha, sem precisar de link toda vez. O painel também pode ser instalado na tela inicial do celular, como um aplicativo." },
 ];
 function novidadeVista() { try { return localStorage.getItem("orbe_novidade_vista") || ""; } catch (e) { return ""; } }
+// Alerta "IA parou": leads com a tag abaixo e ainda em "Novo" (a Orbia passou a conversa para o humano porque a chave de IA do cliente falhou).
+// Sai da lista quando o vendedor move o lead de "Novo" ou tira a tag.
+const TAG_IA_PAROU = "IA parou";
+async function carregarAlertasIA() {
+  if (!estado.cliente) return;
+  const { data } = await sb.from("leads").select("id, nome, canal, wa_id, ig_username, ultima_mensagem_em")
+    .eq("cliente_id", estado.cliente).eq("status", "novo").contains("tags", [TAG_IA_PAROU])
+    .order("ultima_mensagem_em", { ascending: false }).limit(50);
+  estado.iaParou = data || [];
+  atualizarSinoNovidades();
+}
 function atualizarSinoNovidades() {
-  $("#pt-novidades").classList.toggle("hide", novidadeVista() === NOVIDADES[0].id);
+  $("#pt-novidades").classList.toggle("hide", novidadeVista() === NOVIDADES[0].id && !(estado.iaParou || []).length);
 }
 $("#btn-novidades").addEventListener("click", () => {
   const vista = novidadeVista();
   const idx = NOVIDADES.findIndex((n) => n.id === vista);
   const novas = idx === -1 ? NOVIDADES.length : idx;
-  $("#lista-novidades").innerHTML = NOVIDADES.map((n, i) =>
+  const ia = estado.iaParou || [];
+  const alertaIA = ia.length ? `<div class="nv"><b style="color:#e5484d">Atenção: a IA parou em ${ia.length} conversa${ia.length > 1 ? "s" : ""}</b><small>Chave de IA sem saldo, no teto ou fora do ar</small><p>Estes leads estão esperando o vendedor: ${ia.map((l) => esc(tituloLead(l))).join(", ")}. Responda pelo WhatsApp e mova o lead de "Novo" para o alerta sumir. Para a Orbia voltar nas próximas conversas, coloque crédito na conta do OpenRouter (aba Orbia).</p></div>` : "";
+  $("#lista-novidades").innerHTML = alertaIA + NOVIDADES.map((n, i) =>
     `<div class="nv"><b>${esc(n.titulo)}${i < novas ? '<span class="novo">novo</span>' : ""}</b><small>${esc(n.data)}</small><p>${esc(n.texto)}</p></div>`).join("");
   $("#modal-novidades").classList.remove("hide");
   try { localStorage.setItem("orbe_novidade_vista", NOVIDADES[0].id); } catch (e) {}
@@ -1340,12 +1354,46 @@ $("#btn-novidades").addEventListener("click", () => {
 });
 atualizarSinoNovidades();
 
+// ---------- Avisos no celular (Web Push) ----------
+// Chave pública VAPID (a privada fica só no Supabase). O aparelho só recebe se o app estiver instalado e o aviso ativado.
+const VAPID_PUBLICA = "BN8i95vS5mt16UKmbT92yuzrYIenigYG2G7zQUVraMzg1F1PHJHKOAiF_kzi3oKuPe081Jhf7X3wBcfFLsfegKE";
+const b64paraU8 = (b) => Uint8Array.from(atob((b + "=".repeat((4 - b.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const pushSuportado = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+async function estadoPush() {
+  const b = $("#btn-push");
+  if (estado.papel === "agencia") { b.classList.add("hide"); return; }
+  if (!pushSuportado()) { b.classList.toggle("hide", !/iPhone|iPad/.test(navigator.userAgent)); return; }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    const ativo = Notification.permission === "granted" && !!sub;
+    if (ativo) { const j = sub.toJSON(); sb.rpc("salvar_push", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }); }
+    b.classList.toggle("hide", ativo || Notification.permission === "denied");
+  } catch (_) { b.classList.add("hide"); }
+}
+$("#btn-push").addEventListener("click", async () => {
+  if (!pushSuportado()) return toast("No iPhone, toque em Compartilhar > Adicionar à Tela de Início, abra o app por lá e ative os avisos.", 9000);
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") return toast("Sem permissão, não dá para avisar. Libere as notificações nas configurações do aparelho.", 7000);
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64paraU8(VAPID_PUBLICA) });
+    const j = sub.toJSON();
+    const { error } = await sb.rpc("salvar_push", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+    if (error) return toast("Não consegui ativar os avisos: " + error.message, 7000);
+    toast("Avisos ativados neste aparelho"); estadoPush();
+  } catch (e) { toast("Não foi possível ativar os avisos neste aparelho.", 6000); }
+});
+
 function ouvirTempoReal() {
   if (estado.canal) sb.removeChannel(estado.canal);
   estado.canal = sb.channel("leads-" + estado.cliente)
     .on("postgres_changes", { event: "*", schema: "public", table: "leads", filter: `cliente_id=eq.${estado.cliente}` },
       (p) => {
         if (p.eventType === "INSERT") toast(`Novo lead: ${tituloLead(p.new)}`);
+        if (p.eventType === "UPDATE" && (p.new.tags || []).includes(TAG_IA_PAROU) && !(estado.iaParou || []).some((x) => x.id === p.new.id))
+          toast(`A IA parou: ${tituloLead(p.new)} está esperando o vendedor`, 8000);
+        carregarAlertasIA();
         if (estado.aba === "leads") carregarLeads(true);
       })
     .subscribe();
