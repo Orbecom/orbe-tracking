@@ -377,6 +377,9 @@ tfoot tr[style] td{font-weight:400;background:transparent}
 :root[data-tema="escuro"] .etq.etq-ia{color:#5ee69a}
 button.etq.on.etq-ia{background:rgba(27,175,122,.15);color:var(--ok);border-color:transparent}
 button.etq.on.etq-iaparou{background:rgba(212,35,75,.14);color:var(--verm);border-color:transparent}
+.etq.etq-qual,button.etq.on.etq-qual{background:var(--ok);border-color:transparent;color:#fff;font-weight:700}
+.etq.etq-qual::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:5px;animation:pulso-qual 1.6s ease-in-out infinite}
+@keyframes pulso-qual{50%{opacity:.3}}
 .etq.etq-iaparou{background:rgba(212,35,75,.14);border-color:transparent;color:var(--verm)}
 .det-ia{font-size:13px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--card2)}
 .btn-tema{padding:9px 11px;line-height:1}
@@ -1626,7 +1629,7 @@ function desenharFiltroTag() {
     tags.map((t) => `<option value="${esc(t)}">Tag: ${esc(t)}</option>`).join("");
   $("#filtro-tag").value = estado.filtroTag;
 }
-const classeEtq = (t) => t === "Atendido pela IA" ? " etq-ia" : t === "IA parou" ? " etq-iaparou" : "";
+const classeEtq = (t) => t === "Atendido pela IA" ? " etq-ia" : t === "IA parou" ? " etq-iaparou" : t === "Qualificado pela IA" ? " etq-qual" : "";
 const etiquetas = (l) => (l.tags || []).map((t) => `<span class="etq${classeEtq(t)}">${esc(t)}</span>`).join(" ");
 
 function desenharChips() {
@@ -1839,6 +1842,14 @@ async function abrirDetalhe(id) {
   if (!l) return;
   estado.detalhe = { lead: l, notas: null };
   $("#modal-detalhe").classList.remove("hide");
+  // Abriu o lead: some a bolinha "Qualificado pela IA"
+  if ((l.tags || []).includes("Qualificado pela IA")) {
+    sb.rpc("definir_tags_lead", { p_lead: l.id, p_tags: l.tags.filter((t) => t !== "Qualificado pela IA") }).then(({ data }) => {
+      if (!data) return;
+      l.tags = data; const na = estado.leads.find((x) => x.id === l.id); if (na) na.tags = data;
+      desenharChips(); desenharLeads();
+    });
+  }
   desenharDetalhe(l, null, null);
   const [{ data: hist }, { data: evs }, { data: notas }] = await Promise.all([
     sb.from("etapa_historico").select("id, de_etapa, para_etapa, origem, criado_em").eq("lead_id", id).order("criado_em", { ascending: false }).limit(50),
