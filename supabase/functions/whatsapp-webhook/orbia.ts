@@ -4,11 +4,12 @@
 // Também sai da conversa quando o especialista responde pelo app (eco smb_message_echoes).
 // Quando a pessoa aceita o contato do especialista, o lead passa de "Novo" para "Negociando" no tracking.
 // IA: se o cliente tem chave do OpenRouter (orbia-ia), usa o modelo dele (padrão Claude Haiku 5.5) e o Whisper
-// para áudios; sem chave, ou se o OpenRouter falhar, usa o Gemini como reserva.
+// para áudios. A reserva Gemini (paga pela Orbe) só vale para quem NÃO tem chave. Cliente com chave que falha
+// (sem saldo, teto atingido, fora do ar) tem a conversa passada ao humano: a Orbe nunca paga IA de cliente sem saber.
 // Limite: conversas novas por mês (clientes.orbia_limite_mes). Bateu o limite, as novas ficam com o humano.
 // Prompt: a Orbe Company usa o PROMPT fixo abaixo; os demais clientes usam prompt.ts + formulário (orbia_instrucoes).
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { responderOpenRouter, transcreverOpenRouter } from "./ia.ts";
+import { responderOpenRouter, transcreverOpenRouter, type FalhaIA } from "./ia.ts";
 import { montarPrompt } from "./prompt.ts";
 
 // Cliente da própria Orbe: usa o prompt fixo da agência (PROMPT). Os demais usam o formulário.
@@ -28,6 +29,14 @@ const ESPERAS_NOVA_TENTATIVA_MS = [0, 5000, 10000, 20000, 30000, 45000];
 // Áudio acima disso (cerca de 3 a 4 minutos de mensagem de voz) não é transcrito
 const LIMITE_AUDIO_BYTES = 800_000;
 const MODELO_PADRAO = "anthropic/claude-haiku-5.5";
+const AVISO_HUMANO = "Oi! Já estou chamando alguém da equipe para continuar o seu atendimento por aqui. Um instante, por favor.";
+
+// A reserva Gemini é conta da Orbe: só para quem não tem chave própria (ou para a própria Orbe).
+// ORBIA_RESERVA_GEMINI=nao desliga a reserva por completo.
+function reservaPermitida(clienteId: string, chaveOR: string | null): boolean {
+  if (Deno.env.get("ORBIA_RESERVA_GEMINI") === "nao") return false;
+  return !chaveOR || clienteId === CLIENTE_ORBE;
+}
 
 const PROMPT = `Você é a Orbia, atendente virtual da Orbe Media, uma agência de marketing que ajuda empresas a alcançar clientes através do Instagram. Você conversa pelo WhatsApp com pessoas interessadas nos serviços da agência.
 
@@ -135,6 +144,17 @@ async function chaveOpenRouter(sb: SupabaseClient, clienteId: string): Promise<s
   const { data, error } = await sb.rpc("orbia_chave", { p_cliente: clienteId });
   if (error) { console.warn("Orbia: não consegui ler a chave do OpenRouter", error.message); return null; }
   return (data as string) || null;
+}
+
+// Tempo de primeira resposta: grava, uma única vez por lead, quando e quem respondeu primeiro (Orbia ou humano).
+// O tempo é primeira_resposta_em - criado_em do lead. Falha aqui nunca atrapalha a conversa.
+async function registrarPrimeiraResposta(sb: SupabaseClient, clienteId: string, waId: string, por: "orbia" | "humano") {
+  try {
+    const { error } = await sb.rpc("registrar_primeira_resposta", { p_cliente: clienteId, p_wa_id: waId, p_por: por });
+    if (error) console.warn("Orbia: não registrei a primeira resposta", error.message);
+  } catch (e) {
+    console.warn("Orbia: não registrei a primeira resposta", String(e));
+  }
 }
 
 // Converte a mensagem recebida em texto para a IA (null = não é algo a responder, ex.: reação)
@@ -264,10 +284,10 @@ async function transcreverNoGemini(chave: string, modelo: string, mime: string, 
 type ResultadoAudio = { texto: string } | { erro: "longo" | "falha" };
 
 // Baixa o áudio na Meta (o link vale poucos minutos) e transcreve. Nada é guardado: só o texto vai para o histórico.
-async function transcreverAudio(versao: string, audio: any, chaveOR: string | null): Promise<ResultadoAudio> {
+async function transcreverAudio(versao: string, audio: any, chaveOR: string | null, reserva: boolean): Promise<ResultadoAudio> {
   try {
     const idMidia = audio?.id;
-    const chaveGemini = Deno.env.get("GEMINI_API_KEY");
+    const chaveGemini = reserva ? Deno.env.get("GEMINI_API_KEY") : undefined;
     const token = Deno.env.get("WA_ACCESS_TOKEN") ?? Deno.env.get("META_ACCESS_TOKEN");
     if (!idMidia || !token || (!chaveGemini && !chaveOR)) return { erro: "falha" };
 
@@ -367,11 +387,12 @@ async function chamarGemini(chave: string, modelo: string, contents: Contents, s
   }
 }
 
-async function perguntarIA(historico: Msg[], chaveOR: string | null, modeloOR: string, prompt = PROMPT): Promise<RespostaIA | null> {
+async function perguntarIA(historico: Msg[], chaveOR: string | null, modeloOR: string, prompt = PROMPT, reserva = true): Promise<RespostaIA | FalhaIA | null> {
   // 1) OpenRouter, se o cliente tem chave
   if (chaveOR) {
     const r = await responderOpenRouter(chaveOR, modeloOR, prompt, historico);
-    if (r) return r;
+    if ("resposta" in r) return r;
+    if (!reserva) { console.warn(`Orbia: OpenRouter falhou (${r.falha}); sem reserva, a conversa vai para o humano`); return r; }
     console.warn("Orbia: OpenRouter falhou, usando a reserva (Gemini)");
   }
   // 2) Reserva: Gemini
@@ -437,11 +458,12 @@ export async function atenderComOrbia(sb: SupabaseClient, cliente: ClienteAgente
     const versao = (await lerConfig(sb, "graph_version")) ?? "v23.0";
     const chaveOR = await chaveOpenRouter(sb, cliente.id);
     const modeloOR = cliente.orbia_modelo || MODELO_PADRAO;
+    const reserva = reservaPermitida(cliente.id, chaveOR);
 
     // Áudio: só transcreve se a Orbia realmente vai atender essa conversa
     if (m.type === "audio") {
       await indicarDigitando(versao, phoneId, m.id);
-      const a = await transcreverAudio(versao, m.audio, chaveOR);
+      const a = await transcreverAudio(versao, m.audio, chaveOR, reserva);
       if ("texto" in a) texto = `[áudio transcrito] ${a.texto}`;
       else if (a.erro === "longo") texto = "[o cliente enviou um áudio longo demais para transcrever]";
       else texto = "[o cliente enviou um áudio que não foi possível transcrever]";
@@ -464,8 +486,24 @@ export async function atenderComOrbia(sb: SupabaseClient, cliente: ClienteAgente
     const { data: hist } = await sb.from("agente_mensagens").select("papel, texto")
       .eq("conversa_id", conversa.id).order("id", { ascending: false }).limit(HISTORICO);
     const prompt = await promptDoCliente(sb, cliente.id);
-    const r = await perguntarIA(((hist ?? []) as Msg[]).reverse(), chaveOR, modeloOR, prompt);
+    const r = await perguntarIA(((hist ?? []) as Msg[]).reverse(), chaveOR, modeloOR, prompt, reserva);
     if (!r) return;
+
+    // Chave do cliente sem saldo, no teto ou fora do ar: o humano assume (a Orbe não paga a IA no lugar do cliente)
+    if ("falha" in r) {
+      const { data: ainda } = await sb.from("agente_conversas").select("modo").eq("id", conversa.id).single();
+      if (ainda?.modo !== "bot") return;
+      const agora = new Date().toISOString();
+      await sb.from("agente_conversas")
+        .update({ modo: "humano", motivo_humano: "ia_indisponivel", humano_desde: agora, atualizado_em: agora })
+        .eq("id", conversa.id);
+      const idAviso = await enviarTexto(versao, phoneId, waId, AVISO_HUMANO);
+      if (idAviso) {
+        await sb.from("agente_mensagens").insert({ conversa_id: conversa.id, papel: "orbia", texto: AVISO_HUMANO, wa_message_id: idAviso });
+      }
+      console.error(`Orbia: IA do cliente indisponível (${r.falha}); ${waId} passou para o humano`);
+      return;
+    }
 
     // Se o cliente mandou outra mensagem enquanto a IA tentava, a resposta fica por conta dela
     const { data: maisNova } = await sb.from("agente_mensagens").select("id")
@@ -481,6 +519,7 @@ export async function atenderComOrbia(sb: SupabaseClient, cliente: ClienteAgente
     if (!idEnviada) return;
     await sb.from("agente_mensagens")
       .insert({ conversa_id: conversa.id, papel: "orbia", texto: r.resposta, wa_message_id: idEnviada });
+    await registrarPrimeiraResposta(sb, cliente.id, waId, "orbia");
 
     if (r.transferir) {
       const agora = new Date().toISOString();
@@ -512,6 +551,7 @@ export async function especialistaRespondeu(sb: SupabaseClient, cliente: Cliente
     if (daOrbia) return;
 
     const agora = new Date().toISOString();
+    await registrarPrimeiraResposta(sb, cliente.id, waId, "humano");
     const { data: conversa } = await sb.from("agente_conversas").select("id, modo")
       .eq("cliente_id", cliente.id).eq("wa_id", waId).maybeSingle();
     if (conversa) {

@@ -165,7 +165,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const quando = (d) => d ? new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
 function toast(t, ms = 4000) { const e = $("#toast"); e.textContent = t; e.classList.remove("hide"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add("hide"), ms); }
-const MOTIVOS = { lead_quente: "Lead quente, passou para o humano", especialista_respondeu: "O humano respondeu pelo celular", contato_antigo: "Contato de antes da Orbia", limite_mensal: "Limite do mês atingido" };
+const MOTIVOS = { lead_quente: "Lead quente, passou para o humano", especialista_respondeu: "O humano respondeu pelo celular", contato_antigo: "Contato de antes da Orbia", limite_mensal: "Limite do mês atingido", ia_indisponivel: "IA sem saldo ou fora do ar, passou para o humano" };
 const estado = { cliente: null, papel: null, clientes: [], st: null };
 
 // ---------- Login ----------
@@ -213,7 +213,7 @@ async function carregar() {
   $("#v-barra").style.width = Math.min(100, Math.round(100 * st.conversas_mes / Math.max(1, st.limite_mes))) + "%";
   const u = st.uso;
   $("#v-gasto").textContent = u && u.mes != null ? "US$ " + Number(u.mes).toFixed(2) : "—";
-  $("#v-conta").textContent = !st.chave ? "Sem conta de IA: a Orbia usa só a reserva gratuita (Gemini)." :
+  $("#v-conta").textContent = !st.chave ? "Sem conta de IA: a Orbia usa só a reserva gratuita (Gemini), paga pela Orbe." :
     st.chave.origem === "cliente" ? "Conta do próprio cliente no OpenRouter." + (u?.erro ? " " + u.erro : "") :
     `Conta da Orbe, teto de US$ ${Number(st.chave.limite_usd ?? 0).toFixed(2)} por mês.`;
   $("#caixa-teto").classList.toggle("hide", estado.papel !== "agencia" || st.chave?.origem !== "orbe");
@@ -225,8 +225,9 @@ async function carregar() {
   const av = $("#v-saldo"); let msg = "";
   if (st.chave?.origem === "cliente") {
     if (u?.erro) msg = "A conta do OpenRouter não respondeu. Pode estar sem crédito ou a conexão foi removida.";
-    else if (u?.saldo != null && u.saldo < 0.5) msg = `Saldo do OpenRouter acabando (US$ ${Number(u.saldo).toFixed(2)}). Sem crédito, a Orbia responde só pela reserva gratuita, que é mais lenta.`;
-    else if (u?.restante != null && u.restante <= 0) msg = "O limite de gasto definido no OpenRouter foi atingido neste mês.";
+    else if (u?.saldo != null && u.saldo < 0.5) msg = `Saldo do OpenRouter acabando (US$ ${Number(u.saldo).toFixed(2)}). Sem crédito, a Orbia para de responder e passa as conversas para o atendimento humano.`;
+    else if (u?.restante != null && u.restante <= 0) msg = "O limite de gasto definido no OpenRouter foi atingido neste mês. A Orbia passa as conversas para o atendimento humano.";
+    else if (u && u.limite == null) msg = "A chave não tem teto mensal de gasto. Defina um limite (sugestão: US$ 25) na chave, no OpenRouter.";
   }
   av.innerHTML = msg ? esc(msg) + ' <a href="https://openrouter.ai/settings/credits" target="_blank" rel="noopener"><b>Colocar crédito</b></a>' : "";
   av.classList.toggle("hide", !msg);
@@ -249,13 +250,15 @@ $("#btn-teto").addEventListener("click", () => ia({ acao: "limite_usd", limite_u
 $("#btn-remover").addEventListener("click", () => { if (confirm("Remover a conta de IA deste cliente? A Orbia passa a usar só a reserva gratuita.")) ia({ acao: "remover" }, "Conta removida"); });
 
 // ---------- Conectar a conta do cliente no OpenRouter (PKCE) ----------
+// Teto mensal sugerido na chave que o cliente cria no OpenRouter (ele ainda pode mudar na tela do OpenRouter)
+const TETO_PADRAO_USD = 25;
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 $("#btn-oauth").addEventListener("click", async () => {
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
   sessionStorage.setItem("orbia_pkce", JSON.stringify({ verifier, cliente: estado.cliente }));
   const volta = location.origin + location.pathname;
-  location.href = `https://openrouter.ai/auth?callback_url=${encodeURIComponent(volta)}&code_challenge=${challenge}&code_challenge_method=S256`;
+  location.href = `https://openrouter.ai/auth?callback_url=${encodeURIComponent(volta)}&code_challenge=${challenge}&code_challenge_method=S256&limit=${TETO_PADRAO_USD}&key_label=${encodeURIComponent("Orbia")}`;
 });
 async function concluirOAuth() {
   const code = new URLSearchParams(location.search).get("code");

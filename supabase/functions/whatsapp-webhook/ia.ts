@@ -1,11 +1,13 @@
 // Orbia — chamadas ao OpenRouter (respostas e transcrição), usando a chave do cliente.
-// Se não houver chave, ou o OpenRouter falhar, quem chamou cai na reserva (Gemini).
+// Sem chave: quem chamou usa a reserva (Gemini). Chave que falha (sem saldo, teto atingido, fora do ar): a conversa vai para o humano.
 
 const OR = "https://openrouter.ai/api/v1";
 const CABECALHOS_EXTRA = { "HTTP-Referer": "https://tracking.orbemedia.com.br", "X-Title": "Orbe Tracking - Orbia" };
 
 export type RespostaIA = { resposta: string; transferir: boolean; qualificado: boolean };
 export type MsgIA = { papel: "cliente" | "orbia"; texto: string };
+// Falha de uma chamada: "credito" = chave sem saldo, teto atingido ou inválida (401/402/403); "erro" = qualquer outra
+export type FalhaIA = { falha: "credito" | "erro" };
 
 function lerJson(texto: string): RespostaIA | null {
   const limpo = texto.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
@@ -22,17 +24,29 @@ function lerJson(texto: string): RespostaIA | null {
   }
 }
 
-// Respostas: modelo do cliente (padrão Claude Haiku 5.5). Duas tentativas; null = usar a reserva.
-export async function responderOpenRouter(chave: string, modelo: string, prompt: string, historico: MsgIA[]): Promise<RespostaIA | null> {
-  const mensagens: { role: string; content: string }[] = [{ role: "system", content: prompt }];
+// Cache de prompt (Anthropic via OpenRouter): o prompt fixo (2-3 mil tokens) e o histórico se repetem a cada resposta.
+// Dois pontos de cache: o fim do prompt e a última mensagem. Leitura de cache custa 10% do preço de entrada.
+const CACHE = { type: "ephemeral" };
+const comCache = (modelo: string) => modelo.startsWith("anthropic/");
+
+// Respostas: modelo do cliente (padrão Claude Haiku 5.5). Até 3 tentativas.
+// Devolve a resposta, ou { falha } quando não deu: quem chamou decide o que fazer (nunca cai sozinho para uma conta da Orbe).
+export async function responderOpenRouter(chave: string, modelo: string, prompt: string, historico: MsgIA[]): Promise<RespostaIA | FalhaIA> {
+  const mensagens: { role: string; content: unknown }[] = [{ role: "system", content: prompt }];
   for (const m of historico) {
     const role = m.papel === "cliente" ? "user" : "assistant";
     if (mensagens.length === 1 && role === "assistant") continue;
     const ultimo = mensagens[mensagens.length - 1];
-    if (ultimo.role === role) ultimo.content += "\n" + m.texto;
+    if (ultimo.role === role) ultimo.content = String(ultimo.content) + "\n" + m.texto;
     else mensagens.push({ role, content: m.texto });
   }
-  if (mensagens.length === 1) return null;
+  if (mensagens.length === 1) return { falha: "erro" };
+  if (comCache(modelo)) {
+    const blocos = (i: number) => { mensagens[i].content = [{ type: "text", text: String(mensagens[i].content), cache_control: CACHE }]; };
+    blocos(0);
+    blocos(mensagens.length - 1);
+  }
+  const falha: FalhaIA = { falha: "erro" };
   // Modelos gratuitos nem sempre aceitam o modo JSON: se recusarem (400), tenta sem ele (o formato vem pelo prompt)
   let comJson = true;
   for (let tentativa = 0; tentativa < 3; tentativa++) {
@@ -49,19 +63,20 @@ export async function responderOpenRouter(chave: string, modelo: string, prompt:
       if (!r.ok) {
         console.error(`Orbia/OpenRouter: erro ${r.status} (${modelo})`, JSON.stringify(d?.error ?? d).slice(0, 300));
         // Sem crédito / teto atingido / chave inválida: não adianta tentar de novo
-        if ([401, 402, 403].includes(r.status)) return null;
+        if ([401, 402, 403].includes(r.status)) return { falha: "credito" };
         if (r.status === 400 && comJson) comJson = false;
         continue;
       }
       const texto = d?.choices?.[0]?.message?.content ?? "";
       const resp = lerJson(texto);
-      console.log(`Orbia/OpenRouter: ${modelo} respondeu em ${Date.now() - inicio}ms${resp ? "" : " (fora do formato)"}`);
+      const u = d?.usage ?? {};
+      console.log(`Orbia/OpenRouter: ${modelo} respondeu em ${Date.now() - inicio}ms${resp ? "" : " (fora do formato)"}; tokens entrada ${u.prompt_tokens ?? "?"}, cache lido ${u.prompt_tokens_details?.cached_tokens ?? 0}, cache gravado ${u.prompt_tokens_details?.cache_write_tokens ?? 0}, saída ${u.completion_tokens ?? "?"}, custo US$ ${u.cost ?? "?"}`);
       if (resp) return resp;
     } catch (e) {
       console.error(`Orbia/OpenRouter: ${modelo} não respondeu`, String(e));
     }
   }
-  return null;
+  return falha;
 }
 
 // Transcrição: OpenRouter /audio/transcriptions (Whisper). null = usar a reserva.
