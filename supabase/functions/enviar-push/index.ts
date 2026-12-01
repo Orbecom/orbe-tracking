@@ -1,7 +1,7 @@
 // Orbe Tracking — envia um push (Web Push) aos vendedores de um cliente.
 // POST {cliente, titulo, texto, url?}  com o cabeçalho x-cron-secret (uso interno, chamado pelo whatsapp-webhook).
 // Quem recebe: usuários com papel "cliente" daquele cliente que ativaram os avisos no aparelho (tabela push_inscricoes).
-// Segredos no Supabase: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:...).
+// Chaves VAPID: lidas de privado.config (vapid_public, vapid_private), como o cron_secret; as variáveis VAPID_* têm prioridade se existirem.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -15,7 +15,8 @@ Deno.serve(async (req) => {
   const { data: segredo } = await admin.rpc("ler_config", { p_chave: "cron_secret" });
   if (!segredo || req.headers.get("x-cron-secret") !== segredo) return json({ ok: false, erro: "Não autorizado" }, 401);
 
-  const pub = Deno.env.get("VAPID_PUBLIC_KEY"), priv = Deno.env.get("VAPID_PRIVATE_KEY");
+  const pub = Deno.env.get("VAPID_PUBLIC_KEY") ?? (await admin.rpc("ler_config", { p_chave: "vapid_public" })).data;
+  const priv = Deno.env.get("VAPID_PRIVATE_KEY") ?? (await admin.rpc("ler_config", { p_chave: "vapid_private" })).data;
   if (!pub || !priv) return json({ ok: false, erro: "Chaves VAPID não configuradas" }, 400);
   webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") ?? "mailto:contato@orbemedia.com.br", pub, priv);
 
