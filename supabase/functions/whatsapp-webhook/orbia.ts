@@ -20,8 +20,9 @@ export type ClienteAgente = {
   orbia_limite_mes?: number | null; orbia_modelo?: string | null; orbia_teste_wa_ids?: string | null;
 };
 
-// Espera antes de responder: junta mensagens enviadas em sequência numa resposta só
-const ESPERA_MS = 10000;
+// Espera antes de responder: conta a partir de quando a Orbia marca a mensagem como lida (indicarDigitando).
+// Cada mensagem nova da pessoa reinicia a espera (só a última responde), juntando mensagens em bloco numa resposta só.
+const ESPERA_MS = 15000;
 // Quantas mensagens anteriores vão como contexto para a IA
 const HISTORICO = 30;
 // Gemini sobrecarregado (503/429) costuma voltar em segundos: 6 rodadas pelos dois modelos, com espera crescente entre elas (~110 s de espera no total)
