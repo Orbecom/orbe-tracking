@@ -93,5 +93,7 @@ ${d.limites || "Nada além das regras de segurança abaixo."}
 - Para negrito use *texto* (formato do WhatsApp); não use # nem **.
 
 # Formato da resposta
-Responda sempre em JSON: {"resposta": "<mensagem para o cliente>", "transferir": true|false, "qualificado": true|false}`;
+Responda sempre em JSON: {"resposta": "<mensagem para o cliente>", "transferir": true|false, "qualificado": true|false, "resumo": "<só quando qualificado = true>"}
+
+Quando qualificado = true, preencha também o campo resumo com UMA frase curta (até 25 palavras) para o vendedor: o que a pessoa procura e a cidade, usando só o que ela disse na conversa. Sem preço, sem promessa. Nos outros casos, deixe resumo vazio.`;
 }

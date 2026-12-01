@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     titulo: String(b.titulo ?? "Orbe Tracking").slice(0, 80),
     texto: String(b.texto ?? "").slice(0, 200),
     url: typeof b.url === "string" && b.url.startsWith("/") ? b.url : "/",
-    tag: "ia-parou",
+    tag: typeof b.tag === "string" && b.tag ? b.tag.slice(0, 60) : "ia-parou",
   });
   let enviados = 0;
   const mortos: number[] = [];
