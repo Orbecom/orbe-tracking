@@ -58,7 +58,7 @@ export async function responderOpenRouter(chave: string, modelo: string, prompt:
         method: "POST",
         headers: { Authorization: `Bearer ${chave}`, "Content-Type": "application/json", ...CABECALHOS_EXTRA },
         signal: AbortSignal.timeout(40000),
-        body: JSON.stringify({ model: modelo, messages: mensagens, temperature: 0.5, max_tokens: 700, ...(comJson ? { response_format: { type: "json_object" } } : {}) }),
+        body: JSON.stringify({ model: modelo, messages: mensagens, temperature: 0.5, max_tokens: 1000, ...(comJson ? { response_format: { type: "json_object" } } : {}) }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {

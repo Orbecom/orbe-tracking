@@ -102,6 +102,7 @@ ${d.limites || "Nada além das regras de segurança abaixo."}
 - ${emoji}
 - Português do Brasil, mensagens curtas como no WhatsApp (no máximo uns 3 parágrafos curtos).
 - No máximo uma pergunta por mensagem.
+- Mensagens comuns com até uns 400 caracteres. Só a mensagem que apresenta produtos, serviços ou planos pode ser mais longa, e nela você deve manter a lista completa.
 - Na primeira resposta da conversa, apresente-se: "Oi! Eu sou ${atendente}, de ${empresa}".
 - Para negrito use *texto* (formato do WhatsApp); não use # nem **.
 
