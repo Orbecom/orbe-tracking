@@ -1351,7 +1351,7 @@ $("#btn-novidades").addEventListener("click", () => {
   const ia = estado.iaParou || [];
   const alertaIA = ia.length ? `<div class="nv"><b style="color:#e5484d">Atenção: a IA parou em ${ia.length} conversa${ia.length > 1 ? "s" : ""}</b><small>Chave de IA sem saldo, no teto ou fora do ar</small><p>Estes leads estão esperando o vendedor: ${ia.map((l) => esc(tituloLead(l))).join(", ")}. Responda pelo WhatsApp e mova o lead de "Novo" para o alerta sumir. Para a Orbia voltar nas próximas conversas, coloque crédito na conta do OpenRouter (aba Orbia).</p>${estado.pushPendente === "ativar" ? `<a class="link-push" data-ativar-push>Receber isso no celular</a>` : ""}</div>` : "";
   const ps = estado.pushPendente;
-  const cartaoPush = ps === "ativar" ? `<div class="nv nv-push"><b>Receba aviso no celular</b><p>Quando a IA parar de responder um cliente, o celular avisa na hora.</p><button id="btn-push" class="btn btn-roxo" type="button">Ativar avisos</button></div>`
+  const cartaoPush = ps === "ativar" ? `<div class="nv nv-push"><b>Receba aviso no celular</b><p>Quando a IA parar de responder um cliente, o celular avisa na hora.</p><button id="btn-push" class="btn btn-roxo" type="button">Ativar avisos</button><p id="push-status" class="mudo" style="margin-top:8px"></p></div>`
     : ps === "ios" ? `<div class="nv nv-push"><b>Receba aviso no celular</b><p>Quando a IA parar de responder um cliente, o celular avisa na hora. No iPhone (iOS 16.4 ou mais novo):</p><ol><li>Toque em Compartilhar</li><li>Toque em Adicionar à Tela de Início</li><li>Abra o app por lá e toque em Ativar avisos</li></ol></div>`
     : ps === "negado" ? `<div class="nv nv-push"><p class="mudo">Avisos bloqueados neste aparelho. Libere em Configurações &gt; Notificações &gt; Orbe Tracking.</p></div>`
     : ps === "ok" ? `<div class="nv nv-push"><p class="mudo">✓ Avisos ativados neste aparelho</p></div>` : "";
@@ -1381,20 +1381,38 @@ async function estadoPush() {
     definir(ativo ? null : Notification.permission === "denied" ? "negado" : "ativar");
   } catch (_) { definir(null); }
 }
+const comLimite = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
 $("#lista-novidades").addEventListener("click", async (ev) => {
-  if (!ev.target.closest("#btn-push, [data-ativar-push]")) return;
-  if (!pushSuportado()) return toast("No iPhone, toque em Compartilhar > Adicionar à Tela de Início, abra o app por lá e ative os avisos.", 9000);
+  const btn = ev.target.closest("#btn-push, [data-ativar-push]");
+  if (!btn) return;
+  // Feedback visível dentro do próprio cartão (o aviso flutuante pode passar despercebido).
+  const alvo = document.querySelector("#btn-push") || btn;
+  const info = document.querySelector("#push-status");
+  const dizer = (t, erro) => { if (info) { info.textContent = t; info.style.color = erro ? "#e5484d" : ""; } };
+  const esperar = (on, txt) => { alvo.disabled = on; if (alvo.id === "btn-push") alvo.textContent = txt; };
+  if (!pushSuportado()) { dizer("Este navegador não permite avisos. No iPhone, instale o app pela Tela de Início primeiro.", true); return toast("Este navegador não permite avisos.", 7000); }
+  esperar(true, "Ativando…"); dizer("1/3 Pedindo permissão de notificação…");
   try {
-    const perm = await Notification.requestPermission();
-    if (perm !== "granted") return toast("Sem permissão, não dá para avisar. Libere as notificações nas configurações do aparelho.", 7000);
-    const reg = await navigator.serviceWorker.ready;
-    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64paraU8(VAPID_PUBLICA) });
+    if (Notification.permission === "denied") throw new Error("As notificações estão bloqueadas para este app. Libere em Configurações do Android > Apps > Orbe Tracking (ou Chrome) > Notificações.");
+    const perm = await comLimite(Notification.requestPermission(), 60000, "Não apareceu resposta do pedido de permissão. Abra o Tracking pelo Chrome e tente de novo.");
+    if (perm !== "granted") throw new Error("Permissão não concedida (" + perm + "). Libere as notificações nas configurações do aparelho e toque de novo.");
+    dizer("2/3 Registrando este aparelho…");
+    let reg = await comLimite(navigator.serviceWorker.getRegistration("/"), 8000, "Serviço do app indisponível.");
+    if (!reg) reg = await navigator.serviceWorker.register("/sw.js");
+    reg = await comLimite(navigator.serviceWorker.ready, 10000, "O serviço de avisos do app não iniciou. Feche e abra o app e tente de novo.");
+    const sub = (await reg.pushManager.getSubscription()) || await comLimite(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64paraU8(VAPID_PUBLICA) }), 20000, "O serviço de notificações do Google não respondeu. Verifique a internet e tente de novo.");
+    dizer("3/3 Salvando…");
     const j = sub.toJSON();
     const { error } = await sb.rpc("salvar_push", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
-    if (error) return toast("Não consegui ativar os avisos: " + error.message, 7000);
+    if (error) throw new Error("Não consegui salvar: " + error.message);
     toast("Avisos ativados neste aparelho"); await estadoPush(); estado.pushPendente = "ok"; $("#btn-novidades").click();
-  } catch (e) { toast("Não foi possível ativar os avisos neste aparelho.", 6000); }
+  } catch (e) {
+    esperar(false, "Tentar de novo");
+    const motivo = (e && e.message) ? e.message : String(e);
+    dizer("Não deu certo: " + motivo + (e && e.name && e.name !== "Error" ? " (" + e.name + ")" : ""), true);
+  }
 });
+
 
 function ouvirTempoReal() {
   if (estado.canal) sb.removeChannel(estado.canal);
