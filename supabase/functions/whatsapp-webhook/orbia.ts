@@ -501,6 +501,9 @@ export async function atenderComOrbia(sb: SupabaseClient, cliente: ClienteAgente
       if (idAviso) {
         await sb.from("agente_mensagens").insert({ conversa_id: conversa.id, papel: "orbia", texto: AVISO_HUMANO, wa_message_id: idAviso });
       }
+      // Etiqueta "IA parou" no lead: o Tracking mostra no lead e no sino (falha aqui não atrapalha)
+      const { error: eTag } = await sb.rpc("marcar_ia_parou", { p_cliente: cliente.id, p_wa_id: waId });
+      if (eTag) console.warn("Orbia: não marquei a etiqueta IA parou", eTag.message);
       console.error(`Orbia: IA do cliente indisponível (${r.falha}); ${waId} passou para o humano`);
       return;
     }
