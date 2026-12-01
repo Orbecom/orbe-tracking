@@ -7,12 +7,12 @@
 // para áudios. A reserva Gemini (paga pela Orbe) só vale para quem NÃO tem chave. Cliente com chave que falha
 // (sem saldo, teto atingido, fora do ar) tem a conversa passada ao humano: a Orbe nunca paga IA de cliente sem saber.
 // Limite: conversas novas por mês (clientes.orbia_limite_mes). Bateu o limite, as novas ficam com o humano.
-// Prompt: a Orbe Company usa o PROMPT fixo abaixo; os demais clientes usam prompt.ts + formulário (orbia_instrucoes).
+// Prompt: todos usam prompt.ts + formulário (orbia_instrucoes). O PROMPT fixo abaixo só vale para a Orbe Company se o formulário dela estiver vazio.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { responderOpenRouter, transcreverOpenRouter, type FalhaIA } from "./ia.ts";
 import { montarPrompt } from "./prompt.ts";
 
-// Cliente da própria Orbe: usa o prompt fixo da agência (PROMPT). Os demais usam o formulário.
+// Cliente da própria Orbe: se o formulário estiver vazio, usa o prompt fixo da agência (PROMPT).
 const CLIENTE_ORBE = "a3331950-4ab3-4c5d-b26b-9a89cb7f08c8";
 
 export type ClienteAgente = {
@@ -458,11 +458,12 @@ async function perguntarIA(historico: Msg[], chaveOR: string | null, modeloOR: s
 
 // Prompt do cliente: o da Orbe é fixo; os demais saem do formulário (ou do modelo pronto, se ainda vazio)
 async function promptDoCliente(sb: SupabaseClient, clienteId: string): Promise<string> {
-  if (clienteId === CLIENTE_ORBE) return PROMPT;
   const [{ data: inst }, { data: cli }] = await Promise.all([
     sb.from("orbia_instrucoes").select("dados").eq("cliente_id", clienteId).maybeSingle(),
     sb.from("clientes").select("nome").eq("id", clienteId).maybeSingle(),
   ]);
+  // A Orbe também usa o formulário (banco de informações + protocolo fixo). Enquanto o dela estiver vazio, vale o PROMPT fixo.
+  if (clienteId === CLIENTE_ORBE && !inst?.dados) return PROMPT;
   return montarPrompt(inst?.dados ?? null, cli?.nome ?? "");
 }
 
