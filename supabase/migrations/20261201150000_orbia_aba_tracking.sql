@@ -16,6 +16,9 @@ update public.clientes set orbia_habilitada = true
 update public.clientes c set orbia_teste_wa_ids = coalesce((select valor from privado.config where chave = 'orbia_teste_wa_ids'), '')
  where c.orbia_habilitada;
 
+-- Lista de teste da Orbe Company: número do Edivaldo (pedido em 01/12)
+update public.clientes set orbia_teste_wa_ids = '554195791124' where nome = 'Orbe Company';
+
 -- Agência habilita/desabilita a Orbia de um cliente. Ao desabilitar, desliga também.
 create or replace function public.definir_orbia_habilitada(p_cliente uuid, p_habilitada boolean)
 returns void
