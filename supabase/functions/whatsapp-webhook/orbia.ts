@@ -176,6 +176,17 @@ async function avisarVendedor(sb: SupabaseClient, clienteId: string, waId: strin
       });
       if (eNota) console.warn("Orbia: resumo não gravado nas observações", eNota.message);
     }
+    // Marca "Qualificado pela IA" no lead (a bolinha de novo no painel); some quando o vendedor abre o lead
+    if (qualificado && lead?.id) {
+      const TAG = "Qualificado pela IA";
+      const { data: cli } = await sb.from("clientes").select("tags").eq("id", clienteId).maybeSingle();
+      if (cli && !(cli.tags ?? []).includes(TAG)) await sb.from("clientes").update({ tags: [...(cli.tags ?? []), TAG] }).eq("id", clienteId);
+      const { data: lt } = await sb.from("leads").select("tags").eq("id", lead.id).maybeSingle();
+      if (lt && !(lt.tags ?? []).includes(TAG)) {
+        const { error: eTag } = await sb.from("leads").update({ tags: [...(lt.tags ?? []), TAG] }).eq("id", lead.id);
+        if (eTag) console.warn("Orbia: não marquei a etiqueta Qualificado pela IA", eTag.message);
+      }
+    }
     const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/enviar-push`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-cron-secret": segredo },
