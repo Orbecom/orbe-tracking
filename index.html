@@ -326,6 +326,59 @@ tfoot td{font-weight:700;background:var(--bg2)}
   .modal{padding:20px}
 }
 tfoot tr[style] td{font-weight:400;background:transparent}
+
+/* Aba Orbia */
+.abas{overflow-x:auto;scrollbar-width:none}.abas::-webkit-scrollbar{display:none}
+.aba{white-space:nowrap}
+.aba .pt-orbia{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;vertical-align:middle;background:transparent}
+.aba .pt-orbia.ligada{background:#1baf7a}.aba .pt-orbia.atencao{background:var(--verm)}
+.orb-chips{display:flex;gap:8px;margin:4px 0 16px;flex-wrap:wrap}
+.orb-chip{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;font-family:inherit;font-size:14px}
+.orb-chip.ativo{background:var(--texto);color:var(--inverso);border-color:var(--texto)}
+.orb-chip.orb-ag{border-style:dashed;border-color:var(--roxo2);color:var(--roxo2)}
+.orb-chip.orb-ag.ativo{background:var(--roxo);color:#fff;border-style:solid}
+.orb-aviso{padding:12px 14px;border-radius:14px;font-size:14px;margin-bottom:14px;line-height:1.5;background:rgba(255,201,77,.22);color:var(--texto)}
+.orb-aviso.erro{background:rgba(212,35,75,.12);color:var(--verm)}
+.orb-aviso a{font-weight:700;color:inherit}
+.orb-hero{background:linear-gradient(135deg,#4a14a8,#6a1fe0);color:#fff;border-radius:var(--radius);padding:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+.orb-hero small{display:block;opacity:.8;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.orb-hero b{font-family:"Unbounded",sans-serif;font-weight:500;font-size:22px;display:block;margin-top:4px}
+.orb-hero p{margin:6px 0 0;font-size:13px;opacity:.85}
+.orb-sw{flex:none;width:64px;height:38px;border-radius:999px;border:0;background:rgba(255,255,255,.28);position:relative;cursor:pointer;transition:background .15s}
+.orb-sw::after{content:"";position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%;background:#fff;transition:transform .15s}
+.orb-sw[aria-checked="true"]{background:var(--lima)}
+.orb-sw[aria-checked="true"]::after{transform:translateX(26px);background:#120a1f}
+.orb-sw:disabled{opacity:.45;cursor:default}
+.orb-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:14px}
+.orb-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--sombra);min-width:0}
+.orb-card .rot{font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.orb-card .val{font-family:"Unbounded",sans-serif;font-size:22px;font-weight:500;margin-top:8px}
+.orb-card .val small{font-family:"Open Sans",sans-serif;font-size:13px;color:var(--mut);font-weight:400}
+.orb-barra{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin-top:12px}.orb-barra i{display:block;height:100%;background:var(--roxo2)}.orb-barra.alta i{background:var(--verm)}
+.orb-card p{margin:10px 0 0;font-size:13px;color:var(--mut);line-height:1.5}
+.orb-acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.orb-form{display:flex;flex-direction:column;gap:10px}
+.orb-acc{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.orb-acc>button{width:100%;text-align:left;background:none;border:0;padding:16px 18px;font:inherit;font-weight:700;color:var(--texto);cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.orb-acc>button::after{content:"▾";color:var(--mut);transition:transform .15s}
+.orb-acc.aberto>button::after{transform:rotate(180deg)}
+.orb-acc .corpo{display:none;padding:0 18px 16px}.orb-acc.aberto .corpo{display:block}
+.orb-campo{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;margin-top:12px}
+.orb-campo input,.orb-campo textarea,.orb-campo select{width:100%;font:inherit;font-weight:400;color:var(--texto);background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.orb-campo textarea{min-height:96px;resize:vertical}
+.orb-salvar{position:sticky;bottom:0;padding:12px 0;background:linear-gradient(transparent,var(--bg) 40%);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.orb-linha-ag{display:grid;gap:6px;padding:14px 0;border-bottom:1px solid var(--line-suave)}.orb-linha-ag:last-child{border:0}
+.orb-linha-ag label{font-weight:600;font-size:14px}
+.orb-linha-ag .l{display:flex;gap:8px;flex-wrap:wrap}
+.orb-linha-ag input,.orb-linha-ag textarea{font:inherit;color:var(--texto);background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.orb-linha-ag textarea{width:100%;min-height:90px}
+.btn.perigo{color:var(--verm);border-color:var(--verm)}
+.etq.etq-ia{background:rgba(27,175,122,.15);border-color:transparent;color:var(--ok)}
+:root[data-tema="escuro"] .etq.etq-ia{color:#5ee69a}
+button.etq.on.etq-ia{background:rgba(27,175,122,.15);color:var(--ok);border-color:transparent}
+button.etq.on.etq-iaparou{background:rgba(212,35,75,.14);color:var(--verm);border-color:transparent}
+.etq.etq-iaparou{background:rgba(212,35,75,.14);border-color:transparent;color:var(--verm)}
+.det-ia{font-size:13px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--card2)}
 .btn-tema{padding:9px 11px;line-height:1}
 @media (forced-colors:active){.funil-barra div,.grafico rect.serie{forced-color-adjust:none}}
 </style>
@@ -393,6 +446,7 @@ tfoot tr[style] td{font-weight:400;background:transparent}
       <button class="aba ativa" data-aba="leads">Leads</button>
       <button class="aba" data-aba="painel">Painel</button>
       <button class="aba" data-aba="relatorios">Relatórios</button>
+      <button class="aba hide" data-aba="orbia" id="aba-btn-orbia">Orbia<i class="pt-orbia" id="pt-orbia"></i></button>
     </nav>
   </header>
 
@@ -503,6 +557,82 @@ tfoot tr[style] td{font-weight:400;background:transparent}
       <div class="tabela-wrap"><table id="tabela-rel"></table></div>
       <p class="nota">Valor gasto, impressões e mensagens vêm do Meta Ads. Vendas e faturamento são as vendas marcadas aqui no Orbe Tracking, atribuídas ao anúncio que trouxe o lead. Anúncios com o mesmo nome em conjuntos diferentes aparecem somados. Leads orgânicos aparecem na linha "Orgânico / sem anúncio".</p>
     </div>
+    <!-- ORBIA -->
+    <div id="aba-orbia" class="hide">
+      <div id="orb-semorbia" class="orb-card hide" style="text-align:center;padding:28px">
+        <div class="val" style="font-size:18px">Orbia não contratada</div>
+        <p>Este cliente ainda não tem a atendente virtual.</p>
+        <div class="orb-acoes" style="justify-content:center"><button class="btn btn-roxo" id="orb-habilitar" type="button">Habilitar Orbia neste cliente</button></div>
+      </div>
+      <div id="orb-corpo" class="hide">
+        <nav class="orb-chips">
+          <button class="orb-chip ativo" data-orb="resumo" type="button">Resumo</button>
+          <button class="orb-chip" data-orb="instrucoes" type="button">Instruções</button>
+          <button class="orb-chip orb-ag hide" data-orb="agencia" type="button">Agência</button>
+        </nav>
+
+        <div id="orb-resumo">
+          <div id="orb-aviso" class="orb-aviso hide"></div>
+          <div class="orb-hero">
+            <div><small>Atendente virtual</small><b id="orb-status">—</b><p id="orb-dica"></p></div>
+            <button class="orb-sw" id="orb-switch" role="switch" aria-checked="false" aria-label="Ligar ou desligar a Orbia" type="button"></button>
+          </div>
+          <div class="orb-grade">
+            <div class="orb-card"><div class="rot">Conversas no mês</div>
+              <div class="val"><span id="orb-conv">—</span> <small>de <span id="orb-lim">—</span></small></div>
+              <div class="orb-barra" id="orb-barra"><i style="width:0"></i></div>
+              <p>Passou do limite, as conversas novas ficam com o atendimento humano até virar o mês.</p></div>
+            <div class="orb-card"><div class="rot">Gasto de IA no mês</div>
+              <div class="val" id="orb-gasto">—</div><p id="orb-gasto-nota"></p></div>
+          </div>
+          <div class="orb-card"><div class="rot">Conta de IA (OpenRouter)</div>
+            <p id="orb-conta" style="color:var(--texto);font-size:14px;margin-top:8px">—</p>
+            <div class="orb-acoes"><button class="btn btn-roxo btn-p" id="orb-oauth" type="button">Conectar OpenRouter</button>
+              <a class="btn btn-fantasma btn-p hide" id="orb-credito" href="https://openrouter.ai/settings/credits" target="_blank" rel="noopener" style="text-decoration:none">Colocar crédito</a></div>
+            <p>O gasto de IA vai direto para o cartão cadastrado no OpenRouter.</p></div>
+        </div>
+
+        <div id="orb-instrucoes" class="hide">
+          <p class="nota" style="margin-top:0">Conte como a sua empresa atende. A Orbia usa estas respostas para conversar com os seus clientes no WhatsApp. Ao salvar, ela já passa a responder com estas informações.</p>
+          <form id="orb-form" class="orb-form">
+            <div class="orb-acc aberto"><button type="button">1. Sua empresa</button><div class="corpo">
+              <label class="orb-campo">Nome da empresa<input name="empresa"></label>
+              <label class="orb-campo">O que vende ou qual serviço oferece<textarea name="oque"></textarea></label>
+              <label class="orb-campo">Cidade e região que atende<input name="regiao"></label>
+              <label class="orb-campo">Endereço da loja (se tiver)<input name="endereco"></label>
+              <label class="orb-campo">Horário de atendimento<input name="horario" placeholder="Ex.: seg a sex, 9h às 18h; sáb 9h às 13h"></label></div></div>
+            <div class="orb-acc"><button type="button">2. Produtos e preços</button><div class="corpo">
+              <label class="orb-campo">Principais produtos ou serviços e faixa de preço<textarea name="produtos" placeholder="Um por linha. Ex.: Pastilha de freio dianteira — a partir de R$ 120"></textarea></label>
+              <label class="orb-campo">A Orbia pode passar preço?<select name="preco"><option value="sim">Sim, pode passar os preços</option><option value="faixa">Só a faixa de preço</option><option value="nao">Não, o preço é com o vendedor</option></select></label>
+              <label class="orb-campo">Formas de pagamento e parcelamento<input name="pagamento"></label>
+              <label class="orb-campo">Entrega, frete ou retirada<input name="entrega"></label></div></div>
+            <div class="orb-acc"><button type="button">3. Perguntas frequentes</button><div class="corpo">
+              <label class="orb-campo">As dúvidas mais comuns e a resposta certa<textarea name="faq" style="min-height:140px" placeholder="P: Vocês têm garantia?&#10;R: Sim, 3 meses em todas as peças."></textarea></label></div></div>
+            <div class="orb-acc"><button type="button">4. Antes de passar para o vendedor</button><div class="corpo">
+              <label class="orb-campo">O que a Orbia deve descobrir do cliente<textarea name="qualificar" placeholder="Ex.: modelo e ano do carro, peça que precisa, cidade"></textarea></label>
+              <label class="orb-campo">Quando passar a conversa para o vendedor<textarea name="quando_passar" placeholder="Ex.: quando o cliente quiser fechar, pedir orçamento ou perguntar algo que a Orbia não sabe"></textarea></label>
+              <label class="orb-campo">Nome de quem continua o atendimento<input name="vendedor" placeholder="Ex.: Paulo"></label></div></div>
+            <div class="orb-acc"><button type="button">5. O que a Orbia nunca pode fazer</button><div class="corpo">
+              <label class="orb-campo">Promessas e assuntos proibidos<textarea name="limites" placeholder="Ex.: não dar desconto, não prometer prazo de entrega, não confirmar estoque"></textarea></label></div></div>
+            <div class="orb-acc"><button type="button">6. Jeito de falar</button><div class="corpo">
+              <label class="orb-campo">Nome da atendente<input name="atendente" placeholder="Orbia"></label>
+              <label class="orb-campo">Tom<select name="tom"><option value="descontraido">Descontraído e simpático</option><option value="formal">Mais formal</option></select></label>
+              <label class="orb-campo">Emojis<select name="emoji"><option value="poucos">Poucos</option><option value="nenhum">Nenhum</option><option value="a_vontade">À vontade</option></select></label></div></div>
+            <div class="orb-salvar"><button class="btn btn-lima" type="submit">Salvar instruções</button><span class="nota" id="orb-i-status" style="margin:0"></span></div>
+          </form>
+        </div>
+
+        <div id="orb-agencia" class="hide orb-card">
+          <div class="orb-linha-ag"><label for="orb-in-lim">Conversas por mês</label><div class="l"><input id="orb-in-lim" type="number" min="0" step="50" style="width:130px"><button class="btn btn-fantasma btn-p" id="orb-b-lim" type="button">Salvar</button></div></div>
+          <div class="orb-linha-ag"><label for="orb-in-teto">Teto de IA (US$ por mês, chave da Orbe)</label><div class="l"><input id="orb-in-teto" type="number" min="0.5" step="0.5" style="width:130px"><button class="btn btn-fantasma btn-p" id="orb-b-teto" type="button">Salvar</button></div></div>
+          <div class="orb-linha-ag"><label for="orb-in-teste">Lista de teste (números com DDD, um por linha; vazia = atende todos os contatos novos)</label><textarea id="orb-in-teste" placeholder="5541999999999"></textarea><div class="l"><button class="btn btn-fantasma btn-p" id="orb-b-teste" type="button">Salvar lista</button></div></div>
+          <div class="orb-linha-ag"><label for="orb-in-modelo">Modelo de IA</label><div class="l"><input id="orb-in-modelo" style="flex:1;min-width:200px" placeholder="vazio = modelo padrão"><button class="btn btn-fantasma btn-p" id="orb-b-modelo" type="button">Salvar</button></div></div>
+          <div class="orb-linha-ag"><label>Conta de IA</label><div class="l"><button class="btn btn-fantasma btn-p perigo" id="orb-b-remover" type="button">Remover conta de IA</button></div></div>
+          <div class="orb-linha-ag"><label>Orbia neste cliente</label><div class="l"><button class="btn btn-fantasma btn-p perigo" id="orb-b-desabilitar" type="button">Desabilitar Orbia neste cliente</button></div></div>
+        </div>
+      </div>
+    </div>
+
   </main>
 </section>
 
@@ -898,7 +1028,7 @@ $("#btn-tema").addEventListener("click", () => {
 async function abrirApp() {
   $("#tela-login").classList.add("hide"); $("#tela-app").classList.remove("hide");
   const [{ data: clientes }, { data: papel }] = await Promise.all([
-    sb.from("clientes").select("id, nome, ad_account_id, wa_conectado, metricas_sincronizadas_em, metricas_erro, tags, bm_id, ig_usuario, page_id, onboarding, onboarding_verificado_em").order("nome"),
+    sb.from("clientes").select("id, nome, ad_account_id, wa_conectado, metricas_sincronizadas_em, metricas_erro, tags, bm_id, ig_usuario, page_id, onboarding, onboarding_verificado_em, orbia_habilitada, agente_ativo, orbia_limite_mes, orbia_modelo, orbia_teste_wa_ids").order("nome"),
     sb.rpc("meu_papel"),
   ]);
   estado.clientes = clientes || []; estado.papel = papel || "cliente";
@@ -919,7 +1049,10 @@ async function abrirApp() {
   definirVisao(ler("orbe_visao_leads", "lista"));
   ouvirTempoReal(); carregarAlertasIA(); estadoPush();
   await carregarEtapas();
-  recarregar();
+  const code = new URLSearchParams(location.search).get("code");
+  const volta = (() => { try { return JSON.parse(sessionStorage.getItem("orbia_pkce") || "null"); } catch (_) { return null; } })();
+  if (code && volta) await concluirOAuthOrbia(code, volta);
+  if (location.hash === "#orbia" || (code && volta)) { estado.aba = "orbia"; irAba("orbia", { semHash: false }); } else recarregar();
 }
 
 $("#sel-cliente").addEventListener("change", async (e) => {
@@ -930,17 +1063,18 @@ $("#sel-cliente").addEventListener("change", async (e) => {
 });
 $("#sel-periodo").addEventListener("change", recarregar);
 
-document.querySelectorAll(".aba").forEach((b) => b.addEventListener("click", () => {
-  document.querySelectorAll(".aba").forEach((x) => x.classList.toggle("ativa", x === b));
-  estado.aba = b.dataset.aba;
-  $("#aba-leads").classList.toggle("hide", estado.aba !== "leads");
-  $("#aba-painel").classList.toggle("hide", estado.aba !== "painel");
-  $("#aba-relatorios").classList.toggle("hide", estado.aba !== "relatorios");
+function irAba(nome, opts = {}) {
+  if (nome === "orbia" && !orbiaVisivel()) nome = "leads";
+  document.querySelectorAll(".aba").forEach((x) => x.classList.toggle("ativa", x.dataset.aba === nome));
+  estado.aba = nome;
+  for (const a of ["leads", "painel", "relatorios", "orbia"]) $("#aba-" + a).classList.toggle("hide", nome !== a);
   esconderTip();
+  if (!opts.semHash) { try { history.replaceState(null, "", nome === "leads" ? location.pathname + location.search : "#" + nome); } catch (_) {} }
   recarregar();
-}));
+}
+document.querySelectorAll(".aba").forEach((b) => b.addEventListener("click", () => irAba(b.dataset.aba)));
 
-function recarregar() { atualizarAvisoWa(); reabrirConexoes(); if (estado.aba === "leads") carregarLeads(); else if (estado.aba === "painel") carregarPainel(); else carregarTabela(); }
+function recarregar() { atualizarAvisoWa(); reabrirConexoes(); atualizarAbaOrbia(); if (estado.aba === "leads") carregarLeads(); else if (estado.aba === "painel") carregarPainel(); else if (estado.aba === "orbia") carregarOrbia(); else carregarTabela(); }
 
 // ---------- Conexões: checklist de onboarding ----------
 const ORBE_BM = "1394199177728771";
@@ -1490,7 +1624,8 @@ function desenharFiltroTag() {
     tags.map((t) => `<option value="${esc(t)}">Tag: ${esc(t)}</option>`).join("");
   $("#filtro-tag").value = estado.filtroTag;
 }
-const etiquetas = (l) => (l.tags || []).map((t) => `<span class="etq">${esc(t)}</span>`).join(" ");
+const classeEtq = (t) => t === "Atendido pela IA" ? " etq-ia" : t === "IA parou" ? " etq-iaparou" : "";
+const etiquetas = (l) => (l.tags || []).map((t) => `<span class="etq${classeEtq(t)}">${esc(t)}</span>`).join(" ");
 
 function desenharChips() {
   desenharFiltroTag();
@@ -1690,6 +1825,13 @@ $("#form-venda").addEventListener("submit", async (e) => {
 });
 
 // ---------- Detalhe do lead ----------
+const MOTIVOS_IA = { lead_quente: "A Orbia atendeu e passou para o vendedor porque o cliente está pronto para fechar.", especialista_respondeu: "O vendedor respondeu pelo celular, então a Orbia saiu da conversa.", contato_antigo: "Contato de antes da Orbia: ela não responde.", limite_mensal: "A Orbia atingiu o limite de conversas do mês, então o vendedor assumiu.", ia_indisponivel: "A conta de IA ficou sem saldo ou fora do ar, então o vendedor assumiu." };
+function htmlMotivoIA(l) {
+  const m = estado.detalhe?.motivoIA;
+  const tem = (l.tags || []).some((t) => t === "Atendido pela IA" || t === "IA parou");
+  if (!tem) return "";
+  return `<p class="det-ia">${m ? esc(MOTIVOS_IA[m] || "A Orbia passou a conversa para o vendedor.") : "Atendido pela Orbia."}</p>`;
+}
 async function abrirDetalhe(id) {
   const l = estado.leads.find((x) => x.id === id) || (estado.detalhe?.lead.id === id ? estado.detalhe.lead : null);
   if (!l) return;
@@ -1701,13 +1843,17 @@ async function abrirDetalhe(id) {
     sb.from("eventos_disparados").select("evento, status, detalhe, valor, criado_em, atualizado_em").eq("lead_id", id).order("criado_em", { ascending: false }),
     sb.from("lead_notas").select("id, texto, interna, autor_id, autor_rotulo, autor_papel, criado_em").eq("lead_id", id).order("criado_em", { ascending: false }),
   ]);
+  if (estado.detalhe?.lead.id === id && l.canal === "whatsapp" && l.wa_id && (l.tags || []).some((t) => t === "Atendido pela IA" || t === "IA parou")) {
+    const { data: cv } = await sb.from("agente_conversas").select("modo, motivo_humano").eq("cliente_id", l.cliente_id || estado.cliente).eq("wa_id", l.wa_id).maybeSingle();
+    if (estado.detalhe?.lead.id === id && cv?.modo === "humano") estado.detalhe.motivoIA = cv.motivo_humano || "";
+  }
   if (estado.detalhe?.lead.id === id) { estado.detalhe.notas = notas || []; desenharDetalhe(l, hist || [], evs || []); }
 }
 
 function htmlTagsDetalhe(l) {
   const tags = tagsDoCliente(), mias = l.tags || [];
   if (!tags.length) return `<p class="nota" style="margin-top:0">Nenhuma tag criada para este cliente.${estado.papel === "agencia" ? ' Use "Gerenciar tags" na lista de leads.' : ""}</p>`;
-  return `<div class="etqs">${tags.map((t) => `<button type="button" class="etq ${mias.includes(t) ? "on" : ""}" data-tag-lead="${esc(t)}" aria-pressed="${mias.includes(t)}">${esc(t)}</button>`).join("")}</div>`;
+  return `<div class="etqs">${tags.map((t) => `<button type="button" class="etq${classeEtq(t)} ${mias.includes(t) ? "on" : ""}" data-tag-lead="${esc(t)}" aria-pressed="${mias.includes(t)}">${esc(t)}</button>`).join("")}</div>`;
 }
 function htmlNotas() {
   const notas = estado.detalhe?.notas;
@@ -1748,6 +1894,7 @@ function desenharDetalhe(l, hist, evs) {
     </div>
     <div class="det-sec">Tags</div>
     ${htmlTagsDetalhe(l)}
+    <div id="det-ia">${htmlMotivoIA(l)}</div>
     <div class="det-sec">Observações</div>
     <div class="nota-box">
       <textarea id="det-nota-texto" maxlength="2000" placeholder="Escreva uma observação sobre este lead…" aria-label="Nova observação">${esc(rascunho)}</textarea>
@@ -2240,11 +2387,132 @@ $("#btn-sync").addEventListener("click", async (e) => {
   if (error || !r?.ok) { toast(r?.erro || error?.message || "Erro ao atualizar"); return; }
   const erros = (r.clientes || []).filter((x) => x.erro);
   toast(erros.length ? `Erro em ${erros[0].cliente}: ${erros[0].erro}` : "Métricas atualizadas ✓", erros.length ? 6000 : 3200);
-  const { data } = await sb.from("clientes").select("id, nome, ad_account_id, wa_conectado, metricas_sincronizadas_em, metricas_erro, tags, bm_id, ig_usuario, page_id, onboarding, onboarding_verificado_em").order("nome");
+  const { data } = await sb.from("clientes").select("id, nome, ad_account_id, wa_conectado, metricas_sincronizadas_em, metricas_erro, tags, bm_id, ig_usuario, page_id, onboarding, onboarding_verificado_em, orbia_habilitada, agente_ativo, orbia_limite_mes, orbia_modelo, orbia_teste_wa_ids").order("nome");
   estado.clientes = data || estado.clientes;
   carregarPainel();
 });
 
+// ---------- Aba Orbia ----------
+// Habilitada = contratou (a aba aparece). Ligada = está respondendo. A agência vê para qualquer cliente.
+const cliAtual = () => estado.clientes.find((c) => c.id === estado.cliente);
+const orbiaVisivel = () => estado.papel === "agencia" || !!cliAtual()?.orbia_habilitada;
+function atualizarAbaOrbia() {
+  const c = cliAtual(), ver = orbiaVisivel();
+  $("#aba-btn-orbia").classList.toggle("hide", !ver);
+  const pt = $("#pt-orbia"); pt.className = "pt-orbia" + (ver && c?.orbia_habilitada && c.agente_ativo ? (estado.orbiaAtencao ? " atencao" : " ligada") : "");
+  if (estado.aba === "orbia" && !ver) irAba("leads");
+}
+const MOTIVO_OFF = "Conecte o WhatsApp em Conexões";
+async function carregarOrbia() {
+  const c = cliAtual(); if (!c) return;
+  const habil = !!c.orbia_habilitada;
+  $("#orb-semorbia").classList.toggle("hide", habil);
+  $("#orb-corpo").classList.toggle("hide", !habil);
+  if (!habil) return;
+  const ag = estado.papel === "agencia";
+  document.querySelector(".orb-chip.orb-ag").classList.toggle("hide", !ag);
+  if (!ag && estado.orbSub === "agencia") orbSub("resumo");
+  $("#orb-status").textContent = c.agente_ativo ? "Ligada" : "Desligada";
+  const sw = $("#orb-switch"); sw.setAttribute("aria-checked", String(!!c.agente_ativo));
+  sw.disabled = !c.wa_conectado && !c.agente_ativo;
+  $("#orb-dica").textContent = !c.wa_conectado && !c.agente_ativo ? MOTIVO_OFF : c.agente_ativo ? "Respondendo contatos novos no WhatsApp." : "Ligue para a Orbia responder contatos novos.";
+  carregarInstrucoesOrbia();
+  $("#orb-in-lim").value = c.orbia_limite_mes ?? ""; $("#orb-in-teste").value = (c.orbia_teste_wa_ids || "").split(/[,\s]+/).filter(Boolean).join("\n"); $("#orb-in-modelo").value = c.orbia_modelo || "";
+  const { data: st, error } = await sb.functions.invoke("orbia-ia", { body: { acao: "status", cliente: c.id } });
+  if (error || !st?.ok) { toast(st?.erro || "Não foi possível ler o consumo agora."); return; }
+  if (estado.cliente !== c.id) return;
+  const u = st.uso;
+  $("#orb-conv").textContent = st.conversas_mes; $("#orb-lim").textContent = st.limite_mes;
+  const pct = Math.min(100, Math.round(100 * st.conversas_mes / Math.max(1, st.limite_mes)));
+  $("#orb-barra").classList.toggle("alta", pct >= 90); $("#orb-barra i").style.width = pct + "%";
+  $("#orb-gasto").textContent = u && u.mes != null ? "US$ " + Number(u.mes).toFixed(2) : "—";
+  $("#orb-gasto-nota").textContent = st.chave?.origem === "orbe" ? `Teto de US$ ${Number(st.chave.limite_usd ?? 0).toFixed(2)} por mês.` : "";
+  $("#orb-in-teto").value = st.chave?.limite_usd ?? "";
+  $("#orb-in-teto").disabled = $("#orb-b-teto").disabled = st.chave?.origem !== "orbe";
+  $("#orb-b-remover").disabled = !st.chave;
+  $("#orb-conta").textContent = !st.chave ? "Nenhuma conta de IA conectada. Sem ela, a Orbia não responde." :
+    (st.chave.origem === "cliente" ? "Conectada: conta do cliente no OpenRouter." : "Conectada: conta da Orbe.") + (u?.saldo != null ? ` Saldo: US$ ${Number(u.saldo).toFixed(2)}.` : "");
+  $("#orb-oauth").classList.toggle("hide", !!st.chave && st.chave.origem === "cliente");
+  $("#orb-credito").classList.toggle("hide", st.chave?.origem !== "cliente");
+  let msg = "", erro = false;
+  if (!st.chave) msg = "Sem conta de IA: conecte o OpenRouter para a Orbia responder.";
+  else if (st.chave.origem === "cliente") {
+    if (u?.erro) { msg = "A conta do OpenRouter não respondeu. Pode estar sem crédito ou a conexão foi removida."; erro = true; }
+    else if (u?.saldo != null && u.saldo < 0.5) { msg = `Saldo do OpenRouter acabando (US$ ${Number(u.saldo).toFixed(2)}). Sem crédito, a Orbia para de responder e passa as conversas para o vendedor.`; erro = true; }
+    else if (u?.restante != null && u.restante <= 0) { msg = "O limite de gasto da chave foi atingido neste mês. A Orbia passa as conversas para o vendedor."; erro = true; }
+    else if (u && u.limite == null) msg = "A chave não tem teto mensal. Defina um limite (sugestão: US$ 25) na chave, no OpenRouter.";
+  }
+  const av = $("#orb-aviso"); av.className = "orb-aviso" + (erro ? " erro" : "") + (msg ? "" : " hide");
+  av.innerHTML = esc(msg) + (erro && st.chave?.origem === "cliente" ? ' <a href="https://openrouter.ai/settings/credits" target="_blank" rel="noopener">Colocar crédito</a>' : "");
+  estado.orbiaAtencao = erro || (st.chave == null && c.agente_ativo); atualizarAbaOrbia();
+}
+function orbSub(nome) {
+  estado.orbSub = nome;
+  document.querySelectorAll(".orb-chip").forEach((b) => b.classList.toggle("ativo", b.dataset.orb === nome));
+  for (const n of ["resumo", "instrucoes", "agencia"]) $("#orb-" + n).classList.toggle("hide", n !== nome);
+}
+document.querySelectorAll(".orb-chip").forEach((b) => b.addEventListener("click", () => orbSub(b.dataset.orb)));
+document.querySelectorAll(".orb-acc > button").forEach((b) => b.addEventListener("click", () => {
+  const acc = b.parentElement, abrir = !acc.classList.contains("aberto");
+  document.querySelectorAll(".orb-acc").forEach((x) => x.classList.remove("aberto")); // um aberto por vez
+  acc.classList.toggle("aberto", abrir);
+}));
+async function orbRecarregarCliente() {
+  const { data } = await sb.from("clientes").select("id, orbia_habilitada, agente_ativo, orbia_limite_mes, orbia_modelo, orbia_teste_wa_ids, wa_conectado").eq("id", estado.cliente).single();
+  if (data) Object.assign(cliAtual(), data);
+  atualizarAbaOrbia(); carregarOrbia();
+}
+async function orbRpc(rpc, args, ok) {
+  const { error } = await sb.rpc(rpc, args);
+  if (error) return toast(error.message, 6000);
+  toast(ok); orbRecarregarCliente();
+}
+$("#orb-switch").addEventListener("click", () => orbRpc("definir_orbia_ativa", { p_cliente: estado.cliente, p_ativa: !cliAtual().agente_ativo }, "Pronto"));
+$("#orb-b-lim").addEventListener("click", () => orbRpc("definir_orbia_limite", { p_cliente: estado.cliente, p_limite: Number($("#orb-in-lim").value) }, "Limite salvo"));
+$("#orb-b-modelo").addEventListener("click", () => orbRpc("definir_orbia_modelo", { p_cliente: estado.cliente, p_modelo: $("#orb-in-modelo").value.trim() }, "Modelo salvo"));
+$("#orb-b-teste").addEventListener("click", () => orbRpc("definir_orbia_teste", { p_cliente: estado.cliente, p_lista: $("#orb-in-teste").value.split(/[\s,]+/).map((x) => x.replace(/\D/g, "")).filter(Boolean).join("\n") }, "Lista de teste salva"));
+$("#orb-habilitar").addEventListener("click", () => orbRpc("definir_orbia_habilitada", { p_cliente: estado.cliente, p_habilitada: true }, "Orbia habilitada neste cliente"));
+$("#orb-b-desabilitar").addEventListener("click", () => { if (confirm("Desabilitar a Orbia neste cliente? Ela desliga e a aba some para ele.")) orbRpc("definir_orbia_habilitada", { p_cliente: estado.cliente, p_habilitada: false }, "Orbia desabilitada"); });
+async function orbIA(body, ok) {
+  const { data, error } = await sb.functions.invoke("orbia-ia", { body: { cliente: estado.cliente, ...body } });
+  if (error || !data?.ok) return toast(data?.erro || "Não foi possível concluir.", 7000);
+  toast(ok); carregarOrbia();
+}
+$("#orb-b-teto").addEventListener("click", () => orbIA({ acao: "limite_usd", limite_usd: Number($("#orb-in-teto").value) }, "Teto salvo"));
+$("#orb-b-remover").addEventListener("click", () => { if (confirm("Remover a conta de IA deste cliente? A Orbia deixa de responder até conectar outra.")) orbIA({ acao: "remover" }, "Conta removida"); });
+
+// Conectar a conta do cliente no OpenRouter (PKCE). Volta para esta mesma página e abre a aba Orbia.
+const TETO_PADRAO_USD = 25;
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+$("#orb-oauth").addEventListener("click", async () => {
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  sessionStorage.setItem("orbia_pkce", JSON.stringify({ verifier, cliente: estado.cliente }));
+  location.href = `https://openrouter.ai/auth?callback_url=${encodeURIComponent(location.origin + "/")}&code_challenge=${challenge}&code_challenge_method=S256&limit=${TETO_PADRAO_USD}&key_label=${encodeURIComponent("Orbia")}`;
+});
+async function concluirOAuthOrbia(code, p) {
+  sessionStorage.removeItem("orbia_pkce"); history.replaceState(null, "", location.pathname + "#orbia");
+  if (estado.clientes.some((c) => c.id === p.cliente)) { estado.cliente = p.cliente; $("#sel-cliente").value = p.cliente; }
+  const { data, error } = await sb.functions.invoke("orbia-ia", { body: { acao: "oauth_troca", cliente: p.cliente, code, verifier: p.verifier } });
+  toast(error || !data?.ok ? (data?.erro || "Não foi possível conectar a conta.") : "Conta de IA conectada", 6000);
+}
+
+// Instruções (6 blocos)
+async function carregarInstrucoesOrbia() {
+  const f = $("#orb-form"); f.reset();
+  const { data } = await sb.from("orbia_instrucoes").select("dados, atualizado_em").eq("cliente_id", estado.cliente).maybeSingle();
+  for (const [k, v] of Object.entries(data?.dados || {})) if (f.elements[k]) f.elements[k].value = v;
+  $("#orb-i-status").textContent = data ? "Salvo · última atualização " + dataHora(data.atualizado_em) : "Ainda não preenchido.";
+}
+$("#orb-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const dados = Object.fromEntries(new FormData(e.target).entries());
+  const { error } = await sb.rpc("salvar_orbia_instrucoes", { p_cliente: estado.cliente, p_dados: dados });
+  if (error) return toast(error.message, 6000);
+  toast("Instruções salvas"); carregarInstrucoesOrbia();
+});
+
+window.addEventListener("hashchange", () => { if (location.hash === "#orbia" && !$("#tela-app").classList.contains("hide")) irAba("orbia", { semHash: true }); });
 iniciar();
 </script>
 </body>

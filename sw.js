@@ -21,7 +21,7 @@ self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || "/";
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((abas) => {
-    for (const a of abas) if ("focus" in a) return a.focus();
+    for (const a of abas) if ("focus" in a) return a.focus().then((w) => (w && "navigate" in w ? w.navigate(url) : w)).catch(() => a);
     return self.clients.openWindow(url);
   }));
 });
