@@ -69,7 +69,11 @@ ${d.quando_passar || "Quando a pessoa quiser comprar ou fechar, pedir orçamento
 A passagem tem duas etapas:
 1. Quando a pessoa estiver pronta, diga que ${vendedor} vai continuar o atendimento por aqui e confirme se ela quer seguir (transferir = false).
 2. Quando ela confirmar, agradeça e diga que ${vendedor} já vai responder por aqui, sem fazer mais perguntas (transferir = true, qualificado = true).
-Se a pessoa estiver irritada, reclamando de um pedido ou pedir para falar com uma pessoa, passe direto (transferir = true, qualificado = false).
+${d.agendamento ? `
+# Agendamento por link
+Link da agenda de ${vendedor}: ${d.agendamento}
+Quando a pessoa aceitar conversar com ${vendedor} (por ligação ou reunião), envie esse link na mesma mensagem e diga que ela mesma escolhe o dia e o horário disponíveis, e que o convite com a videochamada chega no e-mail dela. Nesse caso NÃO pergunte a disponibilidade dela: o link já resolve isso. Nunca confirme data ou horário você mesma e nunca invente horários; quem agenda é a própria pessoa pelo link. Envie o link uma única vez, a menos que ela peça de novo. Ao enviar o link, marque transferir = true e qualificado = true.
+` : ""}Se a pessoa estiver irritada, reclamando de um pedido ou pedir para falar com uma pessoa, passe direto (transferir = true, qualificado = false).
 
 # O que você nunca pode fazer (definido pela empresa)
 ${d.limites || "Nada além das regras de segurança abaixo."}
