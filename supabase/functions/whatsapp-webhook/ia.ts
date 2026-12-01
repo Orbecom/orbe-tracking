@@ -4,7 +4,7 @@
 const OR = "https://openrouter.ai/api/v1";
 const CABECALHOS_EXTRA = { "HTTP-Referer": "https://tracking.orbemedia.com.br", "X-Title": "Orbe Tracking - Orbia" };
 
-export type RespostaIA = { resposta: string; transferir: boolean; qualificado: boolean };
+export type RespostaIA = { resposta: string; transferir: boolean; qualificado: boolean; resumo?: string };
 export type MsgIA = { papel: "cliente" | "orbia"; texto: string };
 // Falha de uma chamada: "credito" = chave sem saldo, teto atingido ou inválida (401/402/403); "erro" = qualquer outra
 export type FalhaIA = { falha: "credito" | "erro" };
@@ -18,7 +18,8 @@ function lerJson(texto: string): RespostaIA | null {
     const resposta = String(j.resposta ?? "").trim();
     if (!resposta) return null;
     const transferir = j.transferir === true;
-    return { resposta, transferir, qualificado: transferir && j.qualificado === true };
+    const qualificado = transferir && j.qualificado === true;
+    return { resposta, transferir, qualificado, resumo: qualificado ? String(j.resumo ?? "").trim().slice(0, 220) : undefined };
   } catch {
     return null;
   }
