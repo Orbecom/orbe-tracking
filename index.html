@@ -380,7 +380,6 @@ tfoot tr[style] td{font-weight:400;background:transparent}
       </select>
       <button id="btn-novidades" class="btn btn-fantasma sino" type="button" aria-label="Novidades do aplicativo" title="Novidades">🔔<span class="pt hide" id="pt-novidades"></span></button>
       <span class="quebra"></span>
-      <button id="btn-push" class="btn btn-fantasma btn-p hide" type="button" title="Receber avisos no celular quando a IA parar">🔔 Ativar avisos</button>
       <button id="btn-conexoes" class="btn btn-fantasma btn-p sino" type="button">Conexões<span class="pt hide" id="pt-conexoes"></span></button>
       <button id="btn-tema" class="btn btn-fantasma btn-tema" aria-label="Alternar tema claro/escuro" title="Alternar tema">☾</button>
       <button id="btn-sair" class="btn btn-fantasma" style="padding:9px 12px">Sair</button>
@@ -1338,7 +1337,7 @@ async function carregarAlertasIA() {
   atualizarSinoNovidades();
 }
 function atualizarSinoNovidades() {
-  $("#pt-novidades").classList.toggle("hide", novidadeVista() === NOVIDADES[0].id && !(estado.iaParou || []).length);
+  $("#pt-novidades").classList.toggle("hide", novidadeVista() === NOVIDADES[0].id && !(estado.iaParou || []).length && !estado.pushPendente);
 }
 $("#btn-novidades").addEventListener("click", () => {
   const vista = novidadeVista();
@@ -1346,7 +1345,8 @@ $("#btn-novidades").addEventListener("click", () => {
   const novas = idx === -1 ? NOVIDADES.length : idx;
   const ia = estado.iaParou || [];
   const alertaIA = ia.length ? `<div class="nv"><b style="color:#e5484d">Atenção: a IA parou em ${ia.length} conversa${ia.length > 1 ? "s" : ""}</b><small>Chave de IA sem saldo, no teto ou fora do ar</small><p>Estes leads estão esperando o vendedor: ${ia.map((l) => esc(tituloLead(l))).join(", ")}. Responda pelo WhatsApp e mova o lead de "Novo" para o alerta sumir. Para a Orbia voltar nas próximas conversas, coloque crédito na conta do OpenRouter (aba Orbia).</p></div>` : "";
-  $("#lista-novidades").innerHTML = alertaIA + NOVIDADES.map((n, i) =>
+  const cartaoPush = estado.pushPendente ? `<div class="nv"><b>Avisos no celular</b><small>Receba um aviso quando a IA parar</small><p>${estado.pushPendente === "ios" ? "No iPhone, toque em Compartilhar > Adicionar à Tela de Início, abra o app por lá e volte aqui para ativar." : `<button id="btn-push" class="btn" type="button">Ativar avisos</button>`}</p></div>` : "";
+  $("#lista-novidades").innerHTML = alertaIA + cartaoPush + NOVIDADES.map((n, i) =>
     `<div class="nv"><b>${esc(n.titulo)}${i < novas ? '<span class="novo">novo</span>' : ""}</b><small>${esc(n.data)}</small><p>${esc(n.texto)}</p></div>`).join("");
   $("#modal-novidades").classList.remove("hide");
   try { localStorage.setItem("orbe_novidade_vista", NOVIDADES[0].id); } catch (e) {}
@@ -1360,18 +1360,19 @@ const VAPID_PUBLICA = "BN8i95vS5mt16UKmbT92yuzrYIenigYG2G7zQUVraMzg1F1PHJHKOAiF_
 const b64paraU8 = (b) => Uint8Array.from(atob((b + "=".repeat((4 - b.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 const pushSuportado = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 async function estadoPush() {
-  const b = $("#btn-push");
-  if (estado.papel === "agencia") { b.classList.add("hide"); return; }
-  if (!pushSuportado()) { b.classList.toggle("hide", !/iPhone|iPad/.test(navigator.userAgent)); return; }
+  const definir = (v) => { estado.pushPendente = v; atualizarSinoNovidades(); };
+  if (estado.papel === "agencia") return definir(null);
+  if (!pushSuportado()) return definir(/iPhone|iPad/.test(navigator.userAgent) ? "ios" : null);
   try {
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
     const ativo = Notification.permission === "granted" && !!sub;
     if (ativo) { const j = sub.toJSON(); sb.rpc("salvar_push", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }); }
-    b.classList.toggle("hide", ativo || Notification.permission === "denied");
-  } catch (_) { b.classList.add("hide"); }
+    definir(ativo || Notification.permission === "denied" ? null : "ativar");
+  } catch (_) { definir(null); }
 }
-$("#btn-push").addEventListener("click", async () => {
+$("#lista-novidades").addEventListener("click", async (ev) => {
+  if (!ev.target.closest("#btn-push")) return;
   if (!pushSuportado()) return toast("No iPhone, toque em Compartilhar > Adicionar à Tela de Início, abra o app por lá e ative os avisos.", 9000);
   try {
     const perm = await Notification.requestPermission();
@@ -1381,7 +1382,7 @@ $("#btn-push").addEventListener("click", async () => {
     const j = sub.toJSON();
     const { error } = await sb.rpc("salvar_push", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
     if (error) return toast("Não consegui ativar os avisos: " + error.message, 7000);
-    toast("Avisos ativados neste aparelho"); estadoPush();
+    toast("Avisos ativados neste aparelho"); ev.target.closest(".nv")?.remove(); estadoPush();
   } catch (e) { toast("Não foi possível ativar os avisos neste aparelho.", 6000); }
 });
 
