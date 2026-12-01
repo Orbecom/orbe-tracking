@@ -17,6 +17,8 @@ update public.clientes c set orbia_teste_wa_ids = coalesce((select valor from pr
  where c.orbia_habilitada;
 
 -- Lista de teste da Orbe Company: número do Edivaldo (pedido em 01/12)
+-- Só a Orbe Company fica com lista de teste (Império começa sem restrição)
+update public.clientes set orbia_teste_wa_ids = '' where orbia_habilitada;
 update public.clientes set orbia_teste_wa_ids = '554195791124' where nome = 'Orbe Company';
 
 -- Agência habilita/desabilita a Orbia de um cliente. Ao desabilitar, desliga também.
