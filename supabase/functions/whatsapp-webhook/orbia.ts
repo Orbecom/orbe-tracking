@@ -157,6 +157,25 @@ async function registrarPrimeiraResposta(sb: SupabaseClient, clienteId: string, 
   }
 }
 
+// Push no celular do vendedor (PWA do Tracking): "IA parou". Falha aqui nunca atrapalha a conversa.
+async function avisarVendedor(sb: SupabaseClient, clienteId: string, waId: string) {
+  try {
+    const segredo = await lerConfig(sb, "cron_secret");
+    if (!segredo) return;
+    const { data: lead } = await sb.from("leads").select("nome").eq("cliente_id", clienteId).eq("canal", "whatsapp").eq("wa_id", waId)
+      .order("criado_em", { ascending: false }).limit(1).maybeSingle();
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/enviar-push`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-cron-secret": segredo },
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({ cliente: clienteId, titulo: "A IA parou", texto: `${lead?.nome || waId} está esperando você no WhatsApp.` }),
+    });
+    if (!r.ok) console.warn("Orbia: push não enviado", r.status, (await r.text()).slice(0, 200));
+  } catch (e) {
+    console.warn("Orbia: push não enviado", String(e));
+  }
+}
+
 // Converte a mensagem recebida em texto para a IA (null = não é algo a responder, ex.: reação)
 // Áudio aqui é só um marcador: a transcrição acontece em atenderComOrbia, depois de saber se a Orbia vai atender.
 export function textoDaMensagem(m: any): string | null {
@@ -504,6 +523,7 @@ export async function atenderComOrbia(sb: SupabaseClient, cliente: ClienteAgente
       // Etiqueta "IA parou" no lead: o Tracking mostra no lead e no sino (falha aqui não atrapalha)
       const { error: eTag } = await sb.rpc("marcar_ia_parou", { p_cliente: cliente.id, p_wa_id: waId });
       if (eTag) console.warn("Orbia: não marquei a etiqueta IA parou", eTag.message);
+      await avisarVendedor(sb, cliente.id, waId);
       console.error(`Orbia: IA do cliente indisponível (${r.falha}); ${waId} passou para o humano`);
       return;
     }

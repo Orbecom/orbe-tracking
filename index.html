@@ -380,6 +380,7 @@ tfoot tr[style] td{font-weight:400;background:transparent}
       </select>
       <button id="btn-novidades" class="btn btn-fantasma sino" type="button" aria-label="Novidades do aplicativo" title="Novidades">🔔<span class="pt hide" id="pt-novidades"></span></button>
       <span class="quebra"></span>
+      <button id="btn-push" class="btn btn-fantasma btn-p hide" type="button" title="Receber avisos no celular quando a IA parar">🔔 Ativar avisos</button>
       <button id="btn-conexoes" class="btn btn-fantasma btn-p sino" type="button">Conexões<span class="pt hide" id="pt-conexoes"></span></button>
       <button id="btn-tema" class="btn btn-fantasma btn-tema" aria-label="Alternar tema claro/escuro" title="Alternar tema">☾</button>
       <button id="btn-sair" class="btn btn-fantasma" style="padding:9px 12px">Sair</button>
@@ -912,7 +913,7 @@ async function abrirApp() {
   estado.cliente = estado.clientes.find((c) => c.id === salvo)?.id || estado.clientes[0].id;
   sel.value = estado.cliente;
   definirVisao(ler("orbe_visao_leads", "lista"));
-  ouvirTempoReal(); carregarAlertasIA();
+  ouvirTempoReal(); carregarAlertasIA(); estadoPush();
   await carregarEtapas();
   recarregar();
 }
@@ -1352,6 +1353,37 @@ $("#btn-novidades").addEventListener("click", () => {
   atualizarSinoNovidades();
 });
 atualizarSinoNovidades();
+
+// ---------- Avisos no celular (Web Push) ----------
+// Chave pública VAPID (a privada fica só no Supabase). O aparelho só recebe se o app estiver instalado e o aviso ativado.
+const VAPID_PUBLICA = "BN8i95vS5mt16UKmbT92yuzrYIenigYG2G7zQUVraMzg1F1PHJHKOAiF_kzi3oKuPe081Jhf7X3wBcfFLsfegKE";
+const b64paraU8 = (b) => Uint8Array.from(atob((b + "=".repeat((4 - b.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const pushSuportado = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+async function estadoPush() {
+  const b = $("#btn-push");
+  if (estado.papel === "agencia") { b.classList.add("hide"); return; }
+  if (!pushSuportado()) { b.classList.toggle("hide", !/iPhone|iPad/.test(navigator.userAgent)); return; }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    const ativo = Notification.permission === "granted" && !!sub;
+    if (ativo) { const j = sub.toJSON(); sb.rpc("salvar_push", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }); }
+    b.classList.toggle("hide", ativo || Notification.permission === "denied");
+  } catch (_) { b.classList.add("hide"); }
+}
+$("#btn-push").addEventListener("click", async () => {
+  if (!pushSuportado()) return toast("No iPhone, toque em Compartilhar > Adicionar à Tela de Início, abra o app por lá e ative os avisos.", 9000);
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") return toast("Sem permissão, não dá para avisar. Libere as notificações nas configurações do aparelho.", 7000);
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64paraU8(VAPID_PUBLICA) });
+    const j = sub.toJSON();
+    const { error } = await sb.rpc("salvar_push", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+    if (error) return toast("Não consegui ativar os avisos: " + error.message, 7000);
+    toast("Avisos ativados neste aparelho"); estadoPush();
+  } catch (e) { toast("Não foi possível ativar os avisos neste aparelho.", 6000); }
+});
 
 function ouvirTempoReal() {
   if (estado.canal) sb.removeChannel(estado.canal);
