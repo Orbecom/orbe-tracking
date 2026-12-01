@@ -172,7 +172,7 @@ async function avisarVendedor(sb: SupabaseClient, clienteId: string, waId: strin
       signal: AbortSignal.timeout(15000),
       body: JSON.stringify(qualificado
         ? { cliente: clienteId, titulo: `Lead qualificado: ${lead?.nome || waId}`, texto: qualificado.resumo || `${lead?.nome || waId} aceitou falar com você. Responda pelo WhatsApp.`, tag: `qualificado-${waId}` }
-        : { cliente: clienteId, titulo: "A IA parou", texto: `${lead?.nome || waId} está esperando você no WhatsApp.` }),
+        : { cliente: clienteId, titulo: "A IA parou", texto: `${lead?.nome || waId} está esperando você no WhatsApp.`, url: "/#orbia" }),
     });
     if (!r.ok) console.warn("Orbia: push não enviado", r.status, (await r.text()).slice(0, 200));
   } catch (e) {
