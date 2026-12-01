@@ -1393,8 +1393,8 @@ $("#lista-novidades").addEventListener("click", async (ev) => {
   if (!pushSuportado()) { dizer("Este navegador não permite avisos. No iPhone, instale o app pela Tela de Início primeiro.", true); return toast("Este navegador não permite avisos.", 7000); }
   esperar(true, "Ativando…"); dizer("1/3 Pedindo permissão de notificação…");
   try {
-    if (Notification.permission === "denied") throw new Error("As notificações estão bloqueadas. Libere em Configurações do Android > Apps > Orbe Tracking > Notificações > Permitir (ou Chrome > ⋮ > Configurações > Configurações do site > Notificações) e toque em Tentar de novo.");
-    const perm = await comLimite(Notification.requestPermission(), 15000, "O Android não mostrou o pedido de permissão. Libere em Configurações do Android > Apps > Orbe Tracking > Notificações > Permitir (ou Chrome > ⋮ > Configurações > Configurações do site > Notificações) e toque em Tentar de novo.");
+    if (Notification.permission === "denied") throw new Error("As notificações estão bloqueadas. Libere em Configurações do Android > Apps > Orbe Tracking > Notificações > Permitir (ou Chrome > ⋮ > Configurações > Configurações do site > Notificações). Em Apps > Chrome > Notificações, a categoria Sites também precisa estar ligada. Depois toque em Tentar de novo.");
+    const perm = await comLimite(Notification.requestPermission(), 15000, "O Android não mostrou o pedido de permissão. Libere em Configurações do Android > Apps > Orbe Tracking > Notificações > Permitir (ou Chrome > ⋮ > Configurações > Configurações do site > Notificações). Em Apps > Chrome > Notificações, a categoria Sites também precisa estar ligada. Depois toque em Tentar de novo.");
     if (perm !== "granted") throw new Error("Permissão não concedida (" + perm + "). Libere as notificações nas configurações do aparelho e toque de novo.");
     dizer("2/3 Registrando este aparelho…");
     let reg = await comLimite(navigator.serviceWorker.getRegistration("/"), 8000, "Serviço do app indisponível.");
