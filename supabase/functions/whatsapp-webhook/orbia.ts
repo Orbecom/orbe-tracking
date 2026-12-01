@@ -165,14 +165,23 @@ async function avisarVendedor(sb: SupabaseClient, clienteId: string, waId: strin
   try {
     const segredo = await lerConfig(sb, "cron_secret");
     if (!segredo) return;
-    const { data: lead } = await sb.from("leads").select("nome").eq("cliente_id", clienteId).eq("canal", "whatsapp").eq("wa_id", waId)
+    const { data: lead } = await sb.from("leads").select("id, nome").eq("cliente_id", clienteId).eq("canal", "whatsapp").eq("wa_id", waId)
       .order("criado_em", { ascending: false }).limit(1).maybeSingle();
+    // O resumo fica nas observações do lead (não se perde ao clicar no aviso)
+    if (qualificado && lead?.id) {
+      const texto = (qualificado.resumo || "Aceitou falar com o especialista.").trim();
+      const { error: eNota } = await sb.from("lead_notas").insert({
+        lead_id: lead.id, cliente_id: clienteId, autor_id: null, autor_rotulo: "Orbia", autor_papel: "agencia", interna: false,
+        texto: `Lead qualificado pela Orbia: ${texto}`.slice(0, 2000),
+      });
+      if (eNota) console.warn("Orbia: resumo não gravado nas observações", eNota.message);
+    }
     const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/enviar-push`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-cron-secret": segredo },
       signal: AbortSignal.timeout(15000),
       body: JSON.stringify(qualificado
-        ? { cliente: clienteId, titulo: `Lead qualificado: ${lead?.nome || waId}`, texto: qualificado.resumo || `${lead?.nome || waId} aceitou falar com você. Responda pelo WhatsApp.`, tag: `qualificado-${waId}` }
+        ? { cliente: clienteId, titulo: `Lead qualificado: ${lead?.nome || waId}`, texto: qualificado.resumo || `${lead?.nome || waId} aceitou falar com você. Responda pelo WhatsApp.`, tag: `qualificado-${waId}`, ...(lead?.id ? { url: `/#lead=${lead.id}` } : {}) }
         : { cliente: clienteId, titulo: "A IA parou", texto: `${lead?.nome || waId} está esperando você no WhatsApp.`, url: "/#orbia" }),
     });
     if (!r.ok) console.warn("Orbia: push não enviado", r.status, (await r.text()).slice(0, 200));
