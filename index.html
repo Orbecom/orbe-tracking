@@ -581,6 +581,8 @@ button.etq.on.etq-iaparou{background:rgba(212,35,75,.14);color:var(--verm);borde
             <button class="orb-sw" id="orb-switch" role="switch" aria-checked="false" aria-label="Ligar ou desligar a Orbia" type="button"></button>
           </div>
           <div class="orb-grade">
+            <div class="orb-card"><div class="rot">Atendimentos no período</div>
+              <div class="val" id="orb-atend">—</div><p id="orb-atend-nota">Conversas atendidas pela Orbia no período escolhido lá em cima.</p></div>
             <div class="orb-card"><div class="rot">Conversas no mês</div>
               <div class="val"><span id="orb-conv">—</span> <small>de <span id="orb-lim">—</span></small></div>
               <div class="orb-barra" id="orb-barra"><i style="width:0"></i></div>
@@ -2431,6 +2433,12 @@ async function carregarOrbia() {
   $("#orb-dica").textContent = !c.wa_conectado && !c.agente_ativo ? MOTIVO_OFF : c.agente_ativo ? "Respondendo contatos novos no WhatsApp." : "Ligue para a Orbia responder contatos novos.";
   carregarInstrucoesOrbia();
   $("#orb-in-lim").value = c.orbia_limite_mes ?? ""; $("#orb-in-teste").value = (c.orbia_teste_wa_ids || "").split(/[,\s]+/).filter(Boolean).join("\n"); $("#orb-in-modelo").value = c.orbia_modelo || "";
+  // Atendimentos no período do seletor (conversas novas atendidas pela Orbia; contatos antigos e acima do limite não contam)
+  { const { ini, fim } = periodo();
+    const { count } = await sb.from("agente_conversas").select("id", { count: "exact", head: true })
+      .eq("cliente_id", c.id).gte("criado_em", ini + "T00:00:00-03:00").lte("criado_em", fim + "T23:59:59.999-03:00")
+      .or("motivo_humano.is.null,motivo_humano.not.in.(contato_antigo,limite_mensal)");
+    if (estado.cliente === c.id) $("#orb-atend").textContent = count ?? "—"; }
   const { data: st, error } = await sb.functions.invoke("orbia-ia", { body: { acao: "status", cliente: c.id } });
   if (error || !st?.ok) { toast(st?.erro || "Não foi possível ler o consumo agora."); return; }
   if (estado.cliente !== c.id) return;
