@@ -487,6 +487,21 @@ async function promptDoCliente(sb: SupabaseClient, clienteId: string): Promise<s
   return montarPrompt(inst?.dados ?? null, cli?.nome ?? "");
 }
 
+// Divide respostas longas (mais de ~600 caracteres) em duas mensagens, no parágrafo mais perto do meio
+const LIMITE_BLOCO = 600;
+function dividirResposta(texto: string): string[] {
+  if (texto.length <= LIMITE_BLOCO) return [texto];
+  const paragrafos = texto.split(/\n\s*\n/);
+  if (paragrafos.length < 2) return [texto];
+  let melhor = 1, menorDif = Infinity, acum = 0;
+  for (let i = 1; i < paragrafos.length; i++) {
+    acum += paragrafos[i - 1].length + 2;
+    const dif = Math.abs(acum - texto.length / 2);
+    if (dif < menorDif) { menorDif = dif; melhor = i; }
+  }
+  return [paragrafos.slice(0, melhor).join("\n\n"), paragrafos.slice(melhor).join("\n\n")];
+}
+
 // Responde uma mensagem recebida no número da agência
 export async function atenderComOrbia(sb: SupabaseClient, cliente: ClienteAgente, phoneId: string, m: any) {
   try {
@@ -566,10 +581,15 @@ export async function atenderComOrbia(sb: SupabaseClient, cliente: ClienteAgente
     const { data: atual } = await sb.from("agente_conversas").select("modo").eq("id", conversa.id).single();
     if (atual?.modo !== "bot") return;
 
-    const idEnviada = await enviarTexto(versao, phoneId, waId, r.resposta);
-    if (!idEnviada) return;
-    await sb.from("agente_mensagens")
-      .insert({ conversa_id: conversa.id, papel: "orbia", texto: r.resposta, wa_message_id: idEnviada });
+    // Resposta longa vai em duas mensagens seguidas (cortando numa linha em branco)
+    const partes = dividirResposta(r.resposta);
+    for (let i = 0; i < partes.length; i++) {
+      if (i) await new Promise((res) => setTimeout(res, 1500));
+      const idEnviada = await enviarTexto(versao, phoneId, waId, partes[i]);
+      if (!idEnviada) { if (i) break; return; }
+      await sb.from("agente_mensagens")
+        .insert({ conversa_id: conversa.id, papel: "orbia", texto: partes[i], wa_message_id: idEnviada });
+    }
     await registrarPrimeiraResposta(sb, cliente.id, waId, "orbia");
     // Etiqueta "Atendido pela IA" no lead (falha aqui não atrapalha a conversa)
     const { error: eAt } = await sb.rpc("marcar_atendido_pela_ia", { p_cliente: cliente.id, p_wa_id: waId });
