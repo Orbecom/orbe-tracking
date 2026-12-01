@@ -130,7 +130,9 @@ As mensagens do cliente podem chegar assim no histórico:
 - Use poucos emojis: no máximo 1 por mensagem, e só de vez em quando (saudação, agradecimento). A maioria das mensagens deve ir sem emoji. Para negrito use *texto* (formato do WhatsApp); não use # nem **.
 
 # Formato da resposta
-Responda sempre em JSON: {"resposta": "<mensagem para o cliente>", "transferir": true|false, "qualificado": true|false}`;
+Responda sempre em JSON: {"resposta": "<mensagem para o cliente>", "transferir": true|false, "qualificado": true|false, "resumo": "<só quando qualificado = true>"}
+
+Quando qualificado = true, preencha também o campo resumo com UMA frase curta (até 25 palavras) para o vendedor: o que a pessoa procura e a cidade, usando só o que ela disse na conversa. Sem preço, sem promessa. Nos outros casos, deixe resumo vazio.`;
 
 type Msg = { papel: "cliente" | "orbia"; texto: string };
 
@@ -158,7 +160,7 @@ async function registrarPrimeiraResposta(sb: SupabaseClient, clienteId: string, 
 }
 
 // Push no celular do vendedor (PWA do Tracking): "IA parou". Falha aqui nunca atrapalha a conversa.
-async function avisarVendedor(sb: SupabaseClient, clienteId: string, waId: string) {
+async function avisarVendedor(sb: SupabaseClient, clienteId: string, waId: string, qualificado?: { resumo?: string }) {
   try {
     const segredo = await lerConfig(sb, "cron_secret");
     if (!segredo) return;
@@ -168,7 +170,9 @@ async function avisarVendedor(sb: SupabaseClient, clienteId: string, waId: strin
       method: "POST",
       headers: { "Content-Type": "application/json", "x-cron-secret": segredo },
       signal: AbortSignal.timeout(15000),
-      body: JSON.stringify({ cliente: clienteId, titulo: "A IA parou", texto: `${lead?.nome || waId} está esperando você no WhatsApp.` }),
+      body: JSON.stringify(qualificado
+        ? { cliente: clienteId, titulo: `Lead qualificado: ${lead?.nome || waId}`, texto: qualificado.resumo || `${lead?.nome || waId} aceitou falar com você. Responda pelo WhatsApp.`, tag: `qualificado-${waId}` }
+        : { cliente: clienteId, titulo: "A IA parou", texto: `${lead?.nome || waId} está esperando você no WhatsApp.` }),
     });
     if (!r.ok) console.warn("Orbia: push não enviado", r.status, (await r.text()).slice(0, 200));
   } catch (e) {
@@ -346,7 +350,7 @@ async function transcreverAudio(versao: string, audio: any, chaveOR: string | nu
   }
 }
 
-type RespostaIA = { resposta: string; transferir: boolean; qualificado: boolean };
+type RespostaIA = { resposta: string; transferir: boolean; qualificado: boolean; resumo?: string };
 type Contents = { role: "user" | "model"; parts: { text: string }[] }[];
 
 // Uma chamada ao Gemini. semPensar desliga o "raciocínio" do modelo (bem mais rápido para triagem);
@@ -371,6 +375,7 @@ async function chamarGemini(chave: string, modelo: string, contents: Contents, s
               resposta: { type: "STRING" },
               transferir: { type: "BOOLEAN" },
               qualificado: { type: "BOOLEAN" },
+              resumo: { type: "STRING" },
             },
             required: ["resposta", "transferir", "qualificado"],
           },
@@ -399,7 +404,8 @@ async function chamarGemini(chave: string, modelo: string, contents: Contents, s
     if (!resposta) return null;
     const transferir = j.transferir === true;
     // Qualificado só vale junto com a transferência (confirmação da pessoa)
-    return { resposta, transferir, qualificado: transferir && j.qualificado === true };
+    const qualificado = transferir && j.qualificado === true;
+    return { resposta, transferir, qualificado, resumo: qualificado ? String(j.resumo ?? "").trim().slice(0, 220) : undefined };
   } catch {
     console.error("Orbia: resposta da IA fora do formato", texto);
     return null;
@@ -559,6 +565,7 @@ export async function atenderComOrbia(sb: SupabaseClient, cliente: ClienteAgente
       const { data: movido, error } = await sb.rpc("orbia_qualificar_lead", { p_cliente: cliente.id, p_wa_id: waId });
       if (error) console.error("Orbia: erro ao marcar lead como negociando", error.message);
       else console.log(`Orbia: lead ${waId} qualificado (${movido ? "movido para Negociando" : "sem mudança de etapa"})`);
+      await avisarVendedor(sb, cliente.id, waId, { resumo: r.resumo });
     }
   } catch (e) {
     console.error("Orbia: erro ao atender", e);
