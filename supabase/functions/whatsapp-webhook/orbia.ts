@@ -11,6 +11,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { responderOpenRouter, transcreverOpenRouter, type FalhaIA } from "./ia.ts";
 import { montarPrompt } from "./prompt.ts";
+import { origemLanding, promptSdrOrbia } from "./prompt-sdr.ts";
 
 // Cliente da própria Orbe: se o formulário estiver vazio, usa o prompt fixo da agência (PROMPT).
 const CLIENTE_ORBE = "a3331950-4ab3-4c5d-b26b-9a89cb7f08c8";
@@ -426,7 +427,7 @@ async function chamarGemini(chave: string, modelo: string, contents: Contents, s
     const transferir = j.transferir === true;
     // Qualificado só vale junto com a transferência (confirmação da pessoa)
     const qualificado = transferir && j.qualificado === true;
-    return { resposta, transferir, qualificado, resumo: qualificado ? String(j.resumo ?? "").trim().slice(0, 220) : undefined };
+    return { resposta, transferir, qualificado, resumo: qualificado ? String(j.resumo ?? "").trim().slice(0, 600) : undefined };
   } catch {
     console.error("Orbia: resposta da IA fora do formato", texto);
     return null;
@@ -485,6 +486,25 @@ async function promptDoCliente(sb: SupabaseClient, clienteId: string): Promise<s
   // A Orbe também usa o formulário (banco de informações + protocolo fixo). Enquanto o dela estiver vazio, vale o PROMPT fixo.
   if (clienteId === CLIENTE_ORBE && !inst?.dados) return PROMPT;
   return montarPrompt(inst?.dados ?? null, cli?.nome ?? "");
+}
+
+// Origem da landing no lead: etiquetas "Landing Orbia" e "Nicho: ..." (falha aqui não atrapalha a conversa)
+async function registrarOrigemLanding(sb: SupabaseClient, clienteId: string, waId: string, nicho: string, canal: string) {
+  try {
+    const novas = ["Landing Orbia", `Nicho: ${nicho}`, `Canal: ${canal}`];
+    const { data: cli } = await sb.from("clientes").select("tags").eq("id", clienteId).maybeSingle();
+    const tagsCli = cli?.tags ?? [];
+    const faltam = novas.filter((t) => !tagsCli.includes(t));
+    if (faltam.length) await sb.from("clientes").update({ tags: [...tagsCli, ...faltam] }).eq("id", clienteId);
+    const { data: lead } = await sb.from("leads").select("id, tags").eq("cliente_id", clienteId).eq("canal", "whatsapp").eq("wa_id", waId)
+      .order("criado_em", { ascending: false }).limit(1).maybeSingle();
+    if (!lead) return;
+    const tags = lead.tags ?? [];
+    const add = novas.filter((t) => !tags.includes(t));
+    if (add.length) await sb.from("leads").update({ tags: [...tags, ...add] }).eq("id", lead.id);
+  } catch (e) {
+    console.warn("Orbia: origem da landing não registrada", String(e));
+  }
 }
 
 // Divide respostas longas (mais de ~600 caracteres) em duas mensagens, no parágrafo mais perto do meio
@@ -547,7 +567,15 @@ export async function atenderComOrbia(sb: SupabaseClient, cliente: ClienteAgente
 
     const { data: hist } = await sb.from("agente_mensagens").select("papel, texto")
       .eq("conversa_id", conversa.id).order("id", { ascending: false }).limit(HISTORICO);
-    const prompt = await promptDoCliente(sb, cliente.id);
+    let prompt = await promptDoCliente(sb, cliente.id);
+    // Ramo "vendas da Orbia": só na Orbe, com orbia_sdr_ativo = 'sim', quando a conversa veio da landing ("vim pela página da Orbia...")
+    const landing = cliente.id === CLIENTE_ORBE
+      ? (hist ?? []).filter((h: any) => h.papel === "cliente").map((h: any) => origemLanding(String(h.texto))).find((o: any) => o) ?? null
+      : null;
+    if (landing && (await lerConfig(sb, "orbia_sdr_ativo")) === "sim") {
+      prompt = promptSdrOrbia();
+      await registrarOrigemLanding(sb, cliente.id, waId, landing.nicho, landing.canal);
+    }
     const r = await perguntarIA(((hist ?? []) as Msg[]).reverse(), chaveOR, modeloOR, prompt, reserva);
     if (!r) return;
 
