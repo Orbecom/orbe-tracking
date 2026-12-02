@@ -1,0 +1,18 @@
+Sua fatura de {{{MES}}}
+
+Olá, {{{NOME}}}! Os dados da sua fatura:
+
+Serviço: {{{DESCRICAO}}}
+Fatura: {{{NUMERO}}}
+Vencimento: {{{VENCIMENTO}}}
+Forma de pagamento: {{{FORMA_PAGAMENTO}}}
+Valor: {{{VALOR}}}
+
+Ver fatura e pagar: {{{LINK_FATURA}}}
+PDF da fatura: {{{LINK_PDF}}}
+
+Já pagou? Pode ignorar este e-mail e obrigado!
+
+--
+Orbe Media · Curitiba
+Dúvidas? Responda este e-mail ou chame no WhatsApp (41) 98812-0496

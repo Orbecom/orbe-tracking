@@ -1,0 +1,17 @@
+Seu mês em números · {{{MES}}}
+
+Olá, {{{NOME}}}! O resumo do seu mês:
+
+Leads: {{{LEADS}}} ({{{LEADS_VARIACAO}}})
+Vendas: {{{VENDAS}}} ({{{VENDAS_VARIACAO}}})
+Investido em anúncios: {{{INVESTIMENTO}}} ({{{INVESTIMENTO_NOTA}}})
+Custo por lead: {{{CUSTO_POR_LEAD}}} ({{{CPL_NOTA}}})
+
+O que chamou atenção: {{{DESTAQUE}}}
+Próximo passo: {{{PROXIMO_PASSO}}}
+
+Relatório completo: {{{LINK_RELATORIO}}}
+
+--
+Orbe Media · Curitiba
+Dúvidas? Responda este e-mail ou chame no WhatsApp (41) 98812-0496
