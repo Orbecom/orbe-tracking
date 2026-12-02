@@ -522,6 +522,159 @@ function dividirResposta(texto: string): string[] {
   return [paragrafos.slice(0, melhor).join("\n\n"), paragrafos.slice(melhor).join("\n\n")];
 }
 
+// Gera a resposta da IA e envia. Usada na conversa normal e na rotina de reprocessamento.
+// "ok" respondeu; "falha" não conseguiu (a conversa continua pendente); "ignorado" não cabia responder (mudou de modo, chegou mensagem nova).
+type Resultado = "ok" | "falha" | "ignorado";
+async function gerarEEnviar(
+  sb: SupabaseClient, cliente: ClienteAgente, phoneId: string, waId: string, conversa: { id: string }, ultimaId: number,
+  versao: string, chaveOR: string | null, modeloOR: string, reserva: boolean,
+): Promise<Resultado> {
+  const { data: hist } = await sb.from("agente_mensagens").select("papel, texto")
+    .eq("conversa_id", conversa.id).order("id", { ascending: false }).limit(HISTORICO);
+  let prompt = await promptDoCliente(sb, cliente.id);
+  // Ramo "vendas da Orbia": só na Orbe, com orbia_sdr_ativo = 'sim', quando a conversa veio da landing ("vim pela página da Orbia...")
+  const landing = cliente.id === CLIENTE_ORBE
+    ? (hist ?? []).filter((h: any) => h.papel === "cliente").map((h: any) => origemLanding(String(h.texto))).find((o: any) => o) ?? null
+    : null;
+  if (landing && (await lerConfig(sb, "orbia_sdr_ativo")) === "sim") {
+    prompt = promptSdrOrbia();
+    await registrarOrigemLanding(sb, cliente.id, waId, landing.nicho, landing.canal);
+  }
+  const r = await perguntarIA(((hist ?? []) as Msg[]).reverse(), chaveOR, modeloOR, prompt, reserva);
+  if (!r) return "falha";
+
+  // Chave do cliente sem saldo, no teto ou fora do ar: o humano assume (a Orbe não paga a IA no lugar do cliente)
+  if ("falha" in r) {
+    const { data: ainda } = await sb.from("agente_conversas").select("modo").eq("id", conversa.id).single();
+    if (ainda?.modo !== "bot") return "ignorado";
+    const agora = new Date().toISOString();
+    await sb.from("agente_conversas")
+      .update({ modo: "humano", motivo_humano: "ia_indisponivel", humano_desde: agora, atualizado_em: agora })
+      .eq("id", conversa.id);
+    const idAviso = await enviarTexto(versao, phoneId, waId, AVISO_HUMANO);
+    if (idAviso) {
+      await sb.from("agente_mensagens").insert({ conversa_id: conversa.id, papel: "orbia", texto: AVISO_HUMANO, wa_message_id: idAviso });
+    }
+    // Etiqueta "IA parou" no lead: o Tracking mostra no lead e no sino (falha aqui não atrapalha)
+    const { error: eTag } = await sb.rpc("marcar_ia_parou", { p_cliente: cliente.id, p_wa_id: waId });
+    if (eTag) console.warn("Orbia: não marquei a etiqueta IA parou", eTag.message);
+    await avisarVendedor(sb, cliente.id, waId);
+    console.error(`Orbia: IA do cliente indisponível (${r.falha}); ${waId} passou para o humano`);
+    return "ignorado";
+  }
+
+  // Se o cliente mandou outra mensagem enquanto a IA tentava, a resposta fica por conta dela
+  const { data: maisNova } = await sb.from("agente_mensagens").select("id")
+    .eq("conversa_id", conversa.id).eq("papel", "cliente")
+    .order("id", { ascending: false }).limit(1).single();
+  if (maisNova?.id !== ultimaId) return "ignorado";
+
+  // O especialista pode ter assumido enquanto a IA pensava
+  const { data: atual } = await sb.from("agente_conversas").select("modo").eq("id", conversa.id).single();
+  if (atual?.modo !== "bot") return "ignorado";
+
+  // Resposta longa vai em duas mensagens seguidas (cortando numa linha em branco)
+  const partes = dividirResposta(r.resposta);
+  for (let i = 0; i < partes.length; i++) {
+    if (i) await new Promise((res) => setTimeout(res, 1500));
+    const idEnviada = await enviarTexto(versao, phoneId, waId, partes[i]);
+    if (!idEnviada) { if (i) break; return "falha"; }
+    await sb.from("agente_mensagens")
+      .insert({ conversa_id: conversa.id, papel: "orbia", texto: partes[i], wa_message_id: idEnviada });
+  }
+  await registrarPrimeiraResposta(sb, cliente.id, waId, "orbia");
+  // Etiqueta "Atendido pela IA" no lead (falha aqui não atrapalha a conversa)
+  const { error: eAt } = await sb.rpc("marcar_atendido_pela_ia", { p_cliente: cliente.id, p_wa_id: waId });
+  if (eAt) console.warn("Orbia: não marquei a etiqueta Atendido pela IA", eAt.message);
+
+  if (r.transferir) {
+    const agora = new Date().toISOString();
+    await sb.from("agente_conversas")
+      .update({ modo: "humano", motivo_humano: "lead_quente", humano_desde: agora, atualizado_em: agora })
+      .eq("id", conversa.id);
+  }
+
+  // Lead qualificado: passa de "Novo" para "Negociando" na tela de Leads (qualquer falha aqui não afeta a conversa)
+  if (r.qualificado) {
+    const { data: movido, error } = await sb.rpc("orbia_qualificar_lead", { p_cliente: cliente.id, p_wa_id: waId });
+    if (error) console.error("Orbia: erro ao marcar lead como negociando", error.message);
+    else console.log(`Orbia: lead ${waId} qualificado (${movido ? "movido para Negociando" : "sem mudança de etapa"})`);
+    await avisarVendedor(sb, cliente.id, waId, { resumo: r.resumo });
+  }
+  return "ok";
+}
+
+async function reservarConversa(sb: SupabaseClient, conversaId: string, segundos = 180): Promise<string | null> {
+  const { data, error } = await sb.rpc("orbia_reservar_conversa", { p_conversa: conversaId, p_segundos: segundos });
+  if (error) { console.warn("Orbia: não consegui reservar a conversa", error.message); return null; }
+  return (data as string) ?? null;
+}
+
+// Esgotou as tentativas: o especialista assume, o cliente final é avisado e o vendedor recebe o alerta
+async function esgotarTentativas(sb: SupabaseClient, clienteId: string, waId: string, conversaId: string, versao: string, phoneId: string) {
+  const agora = new Date().toISOString();
+  await sb.from("agente_conversas")
+    .update({ modo: "humano", motivo_humano: "reprocessamento_esgotado", humano_desde: agora, atualizado_em: agora })
+    .eq("id", conversaId);
+  const idAviso = await enviarTexto(versao, phoneId, waId, AVISO_HUMANO);
+  if (idAviso) await sb.from("agente_mensagens").insert({ conversa_id: conversaId, papel: "orbia", texto: AVISO_HUMANO, wa_message_id: idAviso });
+  const { error } = await sb.rpc("marcar_ia_parou", { p_cliente: clienteId, p_wa_id: waId });
+  if (error) console.warn("Orbia: não marquei a etiqueta IA parou", error.message);
+  await avisarVendedor(sb, clienteId, waId);
+  console.error(`Orbia: reprocessamento esgotado; ${waId} passou para o humano`);
+}
+
+// Rotina (a cada 2 min, pg_cron): conversas em modo bot em que o cliente falou e ninguém respondeu.
+// Confere de novo antes de agir, tenta até 3 vezes e, se não der, passa ao humano.
+const MAX_TENTATIVAS = 3;
+export async function reprocessarPendentes(sb: SupabaseClient): Promise<{ vistas: number; respondidas: number; esgotadas: number }> {
+  const out = { vistas: 0, respondidas: 0, esgotadas: 0 };
+  const { data: pend, error } = await sb.rpc("orbia_pendentes", { p_minutos: 2 });
+  if (error) { console.error("Orbia: erro ao listar pendentes", error.message); return out; }
+  const versao = (await lerConfig(sb, "graph_version")) ?? "v23.0";
+  for (const p of ((pend ?? []) as any[]).slice(0, 10)) {
+    out.vistas++;
+    const token = await reservarConversa(sb, p.conversa_id);
+    if (!token) continue;
+    try {
+      // Confere de novo: ainda em modo bot e a última mensagem ainda é a mesma, do cliente
+      const { data: conv } = await sb.from("agente_conversas").select("modo").eq("id", p.conversa_id).maybeSingle();
+      if (conv?.modo !== "bot") continue;
+      const { data: ult } = await sb.from("agente_mensagens").select("id, papel")
+        .eq("conversa_id", p.conversa_id).order("id", { ascending: false }).limit(1).maybeSingle();
+      if (!ult || ult.papel !== "cliente" || ult.id !== p.ultima_id) continue;
+
+      const { data: cliente } = await sb.from("clientes")
+        .select("id, agente_ativo, agente_ativado_em, orbia_limite_mes, orbia_modelo, orbia_teste_wa_ids")
+        .eq("id", p.cliente_id).maybeSingle<ClienteAgente>();
+      if (!cliente?.agente_ativo || !p.phone_id) continue;
+      // Modo de teste: só os números da lista
+      const listaTeste = (cliente.orbia_teste_wa_ids ?? "").split(/[,\s]+/).map((s) => s.replace(/\D/g, "")).filter(Boolean);
+      if (listaTeste.length && !listaTeste.includes(p.wa_id)) continue;
+
+      if (Number(p.tentativas) >= MAX_TENTATIVAS) {
+        await esgotarTentativas(sb, cliente.id, p.wa_id, p.conversa_id, versao, p.phone_id);
+        out.esgotadas++;
+        continue;
+      }
+      await sb.from("agente_conversas").update({ tentativas: Number(p.tentativas) + 1 }).eq("id", p.conversa_id);
+      const chaveOR = await chaveOpenRouter(sb, cliente.id);
+      const res = await gerarEEnviar(sb, cliente, p.phone_id, p.wa_id, { id: p.conversa_id }, Number(ult.id),
+        versao, chaveOR, cliente.orbia_modelo || MODELO_PADRAO, reservaPermitida(cliente.id, chaveOR));
+      console.log(`Orbia: reprocessamento de ${p.wa_id}, tentativa ${Number(p.tentativas) + 1}: ${res}`);
+      if (res === "ok") {
+        await sb.from("agente_conversas").update({ tentativas: 0 }).eq("id", p.conversa_id);
+        out.respondidas++;
+      }
+    } catch (e) {
+      console.error("Orbia: erro no reprocessamento", p.conversa_id, e);
+    } finally {
+      await sb.rpc("orbia_liberar_conversa", { p_conversa: p.conversa_id, p_token: token });
+    }
+  }
+  return out;
+}
+
 // Responde uma mensagem recebida no número da agência
 export async function atenderComOrbia(sb: SupabaseClient, cliente: ClienteAgente, phoneId: string, m: any) {
   try {
@@ -565,77 +718,18 @@ export async function atenderComOrbia(sb: SupabaseClient, cliente: ClienteAgente
       .order("id", { ascending: false }).limit(1).single();
     if (ultima?.id !== salva.id) return;
 
-    const { data: hist } = await sb.from("agente_mensagens").select("papel, texto")
-      .eq("conversa_id", conversa.id).order("id", { ascending: false }).limit(HISTORICO);
-    let prompt = await promptDoCliente(sb, cliente.id);
-    // Ramo "vendas da Orbia": só na Orbe, com orbia_sdr_ativo = 'sim', quando a conversa veio da landing ("vim pela página da Orbia...")
-    const landing = cliente.id === CLIENTE_ORBE
-      ? (hist ?? []).filter((h: any) => h.papel === "cliente").map((h: any) => origemLanding(String(h.texto))).find((o: any) => o) ?? null
-      : null;
-    if (landing && (await lerConfig(sb, "orbia_sdr_ativo")) === "sim") {
-      prompt = promptSdrOrbia();
-      await registrarOrigemLanding(sb, cliente.id, waId, landing.nicho, landing.canal);
+    // Reserva a conversa: a rotina de reprocessamento não responde junto (proteção contra resposta dupla)
+    let token: string | null = null;
+    for (let i = 0; i < 6 && !token; i++) {
+      token = await reservarConversa(sb, conversa.id);
+      if (!token) await new Promise((r) => setTimeout(r, 5000));
     }
-    const r = await perguntarIA(((hist ?? []) as Msg[]).reverse(), chaveOR, modeloOR, prompt, reserva);
-    if (!r) return;
-
-    // Chave do cliente sem saldo, no teto ou fora do ar: o humano assume (a Orbe não paga a IA no lugar do cliente)
-    if ("falha" in r) {
-      const { data: ainda } = await sb.from("agente_conversas").select("modo").eq("id", conversa.id).single();
-      if (ainda?.modo !== "bot") return;
-      const agora = new Date().toISOString();
-      await sb.from("agente_conversas")
-        .update({ modo: "humano", motivo_humano: "ia_indisponivel", humano_desde: agora, atualizado_em: agora })
-        .eq("id", conversa.id);
-      const idAviso = await enviarTexto(versao, phoneId, waId, AVISO_HUMANO);
-      if (idAviso) {
-        await sb.from("agente_mensagens").insert({ conversa_id: conversa.id, papel: "orbia", texto: AVISO_HUMANO, wa_message_id: idAviso });
-      }
-      // Etiqueta "IA parou" no lead: o Tracking mostra no lead e no sino (falha aqui não atrapalha)
-      const { error: eTag } = await sb.rpc("marcar_ia_parou", { p_cliente: cliente.id, p_wa_id: waId });
-      if (eTag) console.warn("Orbia: não marquei a etiqueta IA parou", eTag.message);
-      await avisarVendedor(sb, cliente.id, waId);
-      console.error(`Orbia: IA do cliente indisponível (${r.falha}); ${waId} passou para o humano`);
-      return;
-    }
-
-    // Se o cliente mandou outra mensagem enquanto a IA tentava, a resposta fica por conta dela
-    const { data: maisNova } = await sb.from("agente_mensagens").select("id")
-      .eq("conversa_id", conversa.id).eq("papel", "cliente")
-      .order("id", { ascending: false }).limit(1).single();
-    if (maisNova?.id !== salva.id) return;
-
-    // O especialista pode ter assumido enquanto a IA pensava
-    const { data: atual } = await sb.from("agente_conversas").select("modo").eq("id", conversa.id).single();
-    if (atual?.modo !== "bot") return;
-
-    // Resposta longa vai em duas mensagens seguidas (cortando numa linha em branco)
-    const partes = dividirResposta(r.resposta);
-    for (let i = 0; i < partes.length; i++) {
-      if (i) await new Promise((res) => setTimeout(res, 1500));
-      const idEnviada = await enviarTexto(versao, phoneId, waId, partes[i]);
-      if (!idEnviada) { if (i) break; return; }
-      await sb.from("agente_mensagens")
-        .insert({ conversa_id: conversa.id, papel: "orbia", texto: partes[i], wa_message_id: idEnviada });
-    }
-    await registrarPrimeiraResposta(sb, cliente.id, waId, "orbia");
-    // Etiqueta "Atendido pela IA" no lead (falha aqui não atrapalha a conversa)
-    const { error: eAt } = await sb.rpc("marcar_atendido_pela_ia", { p_cliente: cliente.id, p_wa_id: waId });
-    if (eAt) console.warn("Orbia: não marquei a etiqueta Atendido pela IA", eAt.message);
-
-    if (r.transferir) {
-      const agora = new Date().toISOString();
-      await sb.from("agente_conversas")
-        .update({ modo: "humano", motivo_humano: "lead_quente", humano_desde: agora, atualizado_em: agora })
-        .eq("id", conversa.id);
-    }
-
-    // Lead qualificado: passa de "Novo" para "Negociando" na tela de Leads (qualquer falha aqui não afeta a conversa)
-    if (r.qualificado) {
-      const { data: movido, error } = await sb.rpc("orbia_qualificar_lead", { p_cliente: cliente.id, p_wa_id: waId });
-      if (error) console.error("Orbia: erro ao marcar lead como negociando", error.message);
-      else console.log(`Orbia: lead ${waId} qualificado (${movido ? "movido para Negociando" : "sem mudança de etapa"})`);
-      await avisarVendedor(sb, cliente.id, waId, { resumo: r.resumo });
+    if (!token) { console.warn("Orbia: conversa em atendimento por outra execução; fica para o reprocessamento", conversa.id); return; }
+    try {
+      const res = await gerarEEnviar(sb, cliente, phoneId, waId, conversa, salva.id, versao, chaveOR, modeloOR, reserva);
+      if (res === "ok") await sb.from("agente_conversas").update({ tentativas: 0 }).eq("id", conversa.id);
+    } finally {
+      await sb.rpc("orbia_liberar_conversa", { p_conversa: conversa.id, p_token: token });
     }
   } catch (e) {
     console.error("Orbia: erro ao atender", e);

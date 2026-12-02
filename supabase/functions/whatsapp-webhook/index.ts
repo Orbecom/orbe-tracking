@@ -6,7 +6,7 @@
 // Diagnóstico: cada mensagem nova do WhatsApp grava em webhook_payloads só metadados (tipo e referral), nunca o texto.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { atenderComOrbia, especialistaRespondeu, type ClienteAgente } from "./orbia.ts";
+import { atenderComOrbia, especialistaRespondeu, reprocessarPendentes, type ClienteAgente } from "./orbia.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -301,6 +301,14 @@ Deno.serve(async (req) => {
   }
 
   if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
+
+  // Rotina de reprocessamento da Orbia (pg_cron a cada 2 min): autenticada pelo x-cron-secret, não pela assinatura da Meta
+  if (url.searchParams.get("acao") === "reprocessar") {
+    const { data: segredo } = await supabase.rpc("ler_config", { p_chave: "cron_secret" });
+    if (!segredo || req.headers.get("x-cron-secret") !== segredo) return new Response("Forbidden", { status: 403 });
+    EdgeRuntime.waitUntil(reprocessarPendentes(supabase).then((r) => console.log("Orbia: reprocessamento", JSON.stringify(r))));
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+  }
 
   const corpo = await req.text();
   if (!(await assinaturaValida(corpo, req.headers.get("x-hub-signature-256")))) {
