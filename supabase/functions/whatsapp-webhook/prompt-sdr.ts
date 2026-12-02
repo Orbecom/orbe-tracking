@@ -7,13 +7,15 @@ export const LINK_AGENDA_SDR = "https://calendar.app.google/z7Bpbi3korN5mPcG9";
 // Mensagem inicial da landing: "Oi, vim pela página da Orbia para imobiliárias" (nicho no fim)
 const MARCA_LANDING = /vim pela p[áa]gina da orbia/i;
 
-export type OrigemLanding = { nicho: "imobiliárias" | "cursos e escolas" | "geral" };
+export type OrigemLanding = { nicho: "imobiliárias" | "cursos e escolas" | "geral"; canal: string };
 
 export function origemLanding(texto: string): OrigemLanding | null {
   if (!MARCA_LANDING.test(texto)) return null;
-  if (/imobili/i.test(texto)) return { nicho: "imobiliárias" };
-  if (/curso|escola/i.test(texto)) return { nicho: "cursos e escolas" };
-  return { nicho: "geral" };
+  // A landing acrescenta "(ref: lp-<nicho>-<canal>[-<campanha>])" ao fim da mensagem
+  const canal = /\(ref:\s*lp-[a-z0-9_]+-([a-z0-9_]+)/i.exec(texto)?.[1]?.toLowerCase() ?? "direto";
+  if (/imobili/i.test(texto)) return { nicho: "imobiliárias", canal };
+  if (/curso|escola/i.test(texto)) return { nicho: "cursos e escolas", canal };
+  return { nicho: "geral", canal };
 }
 
 export function promptSdrOrbia(): string {

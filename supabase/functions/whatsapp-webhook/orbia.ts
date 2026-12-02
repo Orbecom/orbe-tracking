@@ -489,9 +489,9 @@ async function promptDoCliente(sb: SupabaseClient, clienteId: string): Promise<s
 }
 
 // Origem da landing no lead: etiquetas "Landing Orbia" e "Nicho: ..." (falha aqui não atrapalha a conversa)
-async function registrarOrigemLanding(sb: SupabaseClient, clienteId: string, waId: string, nicho: string) {
+async function registrarOrigemLanding(sb: SupabaseClient, clienteId: string, waId: string, nicho: string, canal: string) {
   try {
-    const novas = ["Landing Orbia", `Nicho: ${nicho}`];
+    const novas = ["Landing Orbia", `Nicho: ${nicho}`, `Canal: ${canal}`];
     const { data: cli } = await sb.from("clientes").select("tags").eq("id", clienteId).maybeSingle();
     const tagsCli = cli?.tags ?? [];
     const faltam = novas.filter((t) => !tagsCli.includes(t));
@@ -574,7 +574,7 @@ export async function atenderComOrbia(sb: SupabaseClient, cliente: ClienteAgente
       : null;
     if (landing && (await lerConfig(sb, "orbia_sdr_ativo")) === "sim") {
       prompt = promptSdrOrbia();
-      await registrarOrigemLanding(sb, cliente.id, waId, landing.nicho);
+      await registrarOrigemLanding(sb, cliente.id, waId, landing.nicho, landing.canal);
     }
     const r = await perguntarIA(((hist ?? []) as Msg[]).reverse(), chaveOR, modeloOR, prompt, reserva);
     if (!r) return;
