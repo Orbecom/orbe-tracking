@@ -1,0 +1,12 @@
+Falta só confirmar que é você
+
+Toque no link para confirmar seu e-mail.
+
+Confirmar meu e-mail:
+{{ .ConfirmationURL }}
+
+Não criou uma conta? Pode ignorar este e-mail, nada acontece sem a sua confirmação.
+
+--
+Orbe Media · Curitiba
+Dúvidas? Responda este e-mail ou chame no WhatsApp (41) 98812-0496.

@@ -1,0 +1,12 @@
+Sua chave de entrada chegou
+
+Toque no link para entrar no Orbe Tracking e criar sua senha.
+
+Entrar e criar minha senha:
+{{ .ConfirmationURL }}
+
+Este link vale por pouco tempo e só funciona uma vez. Abra neste mesmo aparelho. Não pediu? Pode ignorar, ninguém entra sem este e-mail.
+
+--
+Orbe Media · Curitiba
+Dúvidas? Responda este e-mail ou chame no WhatsApp (41) 98812-0496.

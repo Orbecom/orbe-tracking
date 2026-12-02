@@ -1,0 +1,12 @@
+Tem um lugar reservado para você
+
+Toque no link para aceitar o convite.
+
+Aceitar convite:
+{{ .ConfirmationURL }}
+
+Não esperava este convite? Pode ignorar, nada é criado sem o seu aceite.
+
+--
+Orbe Media · Curitiba
+Dúvidas? Responda este e-mail ou chame no WhatsApp (41) 98812-0496.

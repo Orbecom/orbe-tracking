@@ -1012,6 +1012,7 @@ $("#form-senha").addEventListener("submit", async (e) => {
   }
   acabouDeVirDeLink = false; $("#nova-senha").value = ""; $("#nova-senha2").value = "";
   av.classList.add("hide");
+  sb.functions.invoke("boas-vindas").catch(() => {}); // e-mail de boas-vindas (a função só envia uma vez por conta)
   await abrirApp();
 });
 $("#btn-pular-senha").addEventListener("click", async () => { acabouDeVirDeLink = false; await abrirApp(); });

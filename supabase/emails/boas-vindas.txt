@@ -1,0 +1,13 @@
+Bem-vindo(a), {{{NOME}}}
+
+Você acabou de criar a sua senha e já está dentro. Três passos para começar:
+
+1. Instale no celular: abra o Orbe Tracking e adicione à tela inicial (no Android, use o Chrome).
+2. Ligue os avisos: ative as notificações para saber na hora quando chegar um lead.
+3. Acompanhe seus leads: veja de onde cada contato veio.
+
+Abrir o Orbe Tracking: {{{LINK_TRACKING}}}
+
+--
+Orbe Media · Curitiba
+Dúvidas? Responda este e-mail ou chame no WhatsApp (41) 98812-0496.

@@ -1,0 +1,12 @@
+Esqueceu a senha? Acontece.
+
+Toque no link para criar uma nova senha.
+
+Criar minha nova senha:
+{{ .ConfirmationURL }}
+
+Este link vale por pouco tempo e só funciona uma vez. Se não foi você que pediu, ignore este e-mail: sua senha atual continua valendo.
+
+--
+Orbe Media · Curitiba
+Dúvidas? Responda este e-mail ou chame no WhatsApp (41) 98812-0496.
