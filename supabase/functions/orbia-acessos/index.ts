@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
       if (jaMembro?.papel === "agencia") return json({ ok: false, erro: "Esse e-mail é da agência. Use outro e-mail para o cliente." }, 400);
       userId = existente.id;
     } else {
-      const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: PAINEL, data: { origem: "painel-orbia" } });
+      const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: PAINEL + "/", data: { origem: "painel-orbia" } });
       if (error || !data?.user) { console.error("convite", error?.message); return json({ ok: false, erro: "Não foi possível enviar o convite: " + (error?.message ?? "erro") }, 502); }
       userId = data.user.id; conviteEnviado = true;
     }
