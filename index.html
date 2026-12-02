@@ -381,6 +381,10 @@ button.etq.on.etq-iaparou{background:rgba(212,35,75,.14);color:var(--verm);borde
 .etq.etq-qual::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:5px;animation:pulso-qual 1.6s ease-in-out infinite}
 @keyframes pulso-qual{50%{opacity:.3}}
 .etq.etq-iaparou{background:rgba(212,35,75,.14);border-color:transparent;color:var(--verm)}
+.etq.etq-reuniao,button.etq.on.etq-reuniao{background:var(--roxo);border-color:transparent;color:#fff;font-weight:700}
+.etq.etq-feita,button.etq.on.etq-feita{background:rgba(106,31,224,.14);border-color:transparent;color:var(--roxo)}
+:root[data-tema="escuro"] .etq.etq-feita,:root[data-tema="escuro"] button.etq.on.etq-feita{color:#c9a8ff}
+.etq.etq-proposta,button.etq.on.etq-proposta{background:var(--lima);border-color:transparent;color:#120a1f;font-weight:700}
 .det-ia{font-size:13px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--card2)}
 .btn-tema{padding:9px 11px;line-height:1}
 @media (forced-colors:active){.funil-barra div,.grafico rect.serie{forced-color-adjust:none}}
@@ -1632,7 +1636,7 @@ function desenharFiltroTag() {
     tags.map((t) => `<option value="${esc(t)}">Tag: ${esc(t)}</option>`).join("");
   $("#filtro-tag").value = estado.filtroTag;
 }
-const classeEtq = (t) => t === "Atendido pela IA" ? " etq-ia" : t === "IA parou" ? " etq-iaparou" : t === "Qualificado pela IA" ? " etq-qual" : "";
+const classeEtq = (t) => t === "Atendido pela IA" ? " etq-ia" : t === "IA parou" ? " etq-iaparou" : t === "Qualificado pela IA" ? " etq-qual" : t === "Reunião marcada" ? " etq-reuniao" : t === "Reunião feita" ? " etq-feita" : t === "Proposta" ? " etq-proposta" : "";
 const etiquetas = (l) => (l.tags || []).map((t) => `<span class="etq${classeEtq(t)}">${esc(t)}</span>`).join(" ");
 
 function desenharChips() {
