@@ -2,9 +2,11 @@
 // POST {acao:"listar", cliente}                -> logins de cliente daquela empresa (e-mail, último acesso, convite pendente)
 // POST {acao:"convidar", cliente, email}       -> convida por e-mail (convite do Supabase Auth, modelo "convite" da Orbe) e amarra o login à empresa
 // POST {acao:"remover", cliente, user_id}      -> tira o acesso do cliente àquela empresa (não apaga a conta, que pode ser do Tracking)
+// O e-mail do convite sai pelo Resend, com remetente da Orbia (segredo RESEND_API_KEY, o mesmo da função boas-vindas).
 // Só quem tem papel "agencia" pode chamar. Nada de senha passa por aqui: quem define a senha é o próprio cliente, pelo link do e-mail.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { ASSUNTO, HTML, TEXTO } from "./modelo.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const admin = createClient(URL_SB, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -14,6 +16,22 @@ const cors = (req: Request) => {
   const o = req.headers.get("Origin") ?? "";
   return { "Access-Control-Allow-Origin": ORIGENS.includes(o) ? o : ORIGENS[0], "Access-Control-Allow-Headers": "content-type, apikey, authorization, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
 };
+const REMETENTE = "Orbia <orbia@marketing.orbemedia.com.br>";
+// Gera o link de convite (cria a conta se não existir) e envia o e-mail da Orbia pelo Resend.
+async function enviarConvite(email: string): Promise<{ ok: true; userId: string } | { ok: false; erro: string; userId?: string }> {
+  const chave = Deno.env.get("RESEND_API_KEY");
+  if (!chave) return { ok: false, erro: "RESEND_API_KEY não configurada no Supabase." };
+  const { data, error } = await admin.auth.admin.generateLink({ type: "invite", email, options: { redirectTo: PAINEL + "/", data: { origem: "painel-orbia" } } });
+  const link = data?.properties?.action_link; const userId = data?.user?.id;
+  if (error || !link || !userId) { console.error("convite link", error?.message); return { ok: false, erro: "Não foi possível gerar o convite: " + (error?.message ?? "erro") }; }
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${chave}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: REMETENTE, reply_to: "contato@orbemedia.com.br", to: [email], subject: ASSUNTO, html: HTML.replaceAll("{{{LINK}}}", link), text: TEXTO.replaceAll("{{{LINK}}}", link) }),
+  });
+  if (!r.ok) { console.error("convite resend", r.status, (await r.text()).slice(0, 300)); return { ok: false, erro: "O e-mail do convite não saiu. Tente de novo.", userId }; }
+  return { ok: true, userId };
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 Deno.serve(async (req) => {
@@ -58,14 +76,19 @@ Deno.serve(async (req) => {
     }
     let userId: string;
     let conviteEnviado = false;
-    if (existente) {
+    const pendente = existente && !existente.last_sign_in_at && existente.user_metadata?.origem === "painel-orbia";
+    if (existente && !pendente) {
       const { data: jaMembro } = await admin.from("membros").select("papel").eq("cliente_id", c.id).eq("user_id", existente.id).maybeSingle();
       if (jaMembro?.papel === "agencia") return json({ ok: false, erro: "Esse e-mail é da agência. Use outro e-mail para o cliente." }, 400);
       userId = existente.id;
     } else {
-      const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: PAINEL + "/", data: { origem: "painel-orbia" } });
-      if (error || !data?.user) { console.error("convite", error?.message); return json({ ok: false, erro: "Não foi possível enviar o convite: " + (error?.message ?? "erro") }, 502); }
-      userId = data.user.id; conviteEnviado = true;
+      // conta nova, ou convite ainda não aceito (reenvia com link novo)
+      const env = await enviarConvite(email);
+      if (!env.ok) {
+        if (env.userId && !existente) await admin.auth.admin.deleteUser(env.userId); // não deixa conta pela metade
+        return json({ ok: false, erro: env.erro }, 502);
+      }
+      userId = env.userId; conviteEnviado = true;
     }
     const { error: eM } = await admin.from("membros").upsert({ cliente_id: c.id, user_id: userId, papel: "cliente" }, { onConflict: "cliente_id,user_id", ignoreDuplicates: true });
     if (eM) { console.error("membro", eM.message); return json({ ok: false, erro: "O convite saiu, mas não consegui ligar o login à empresa. Tente de novo." }, 500); }
