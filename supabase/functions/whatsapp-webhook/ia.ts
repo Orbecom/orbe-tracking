@@ -58,7 +58,7 @@ export async function responderOpenRouter(chave: string, modelo: string, prompt:
         method: "POST",
         headers: { Authorization: `Bearer ${chave}`, "Content-Type": "application/json", ...CABECALHOS_EXTRA },
         signal: AbortSignal.timeout(40000),
-        body: JSON.stringify({ model: modelo, messages: mensagens, temperature: 0.5, max_tokens: 3000, ...(comJson ? { response_format: { type: "json_object" } } : {}) }),
+        body: JSON.stringify({ model: modelo, messages: mensagens, temperature: 0.5, max_tokens: 8000, ...(comJson ? { response_format: { type: "json_object" } } : {}) }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -69,7 +69,7 @@ export async function responderOpenRouter(chave: string, modelo: string, prompt:
         continue;
       }
       const texto = d?.choices?.[0]?.message?.content ?? "";
-      // Resposta cortada pelo limite de tokens: nunca enviar (o JSON pode vir "fechado" com o texto pela metade). Tenta de novo.
+      // max_tokens (8000) é só proteção contra loop; o tamanho da resposta vem das instruções de estilo do prompt. Se mesmo assim cortar, nunca enviar (o JSON pode vir "fechado" com o texto pela metade). Tenta de novo.
       if (d?.choices?.[0]?.finish_reason === "length") {
         console.error(`Orbia/OpenRouter: ${modelo} resposta cortada pelo limite de tokens (saída ${d?.usage?.completion_tokens ?? "?"}); descartada`);
         continue;
