@@ -1217,6 +1217,8 @@ async function carregarAtivosMeta() {
   m.conta = (m.ativos.contas.find((c) => c.ativa) || m.ativos.contas[0] || {}).id || "";
   m.pixel = m.ativos.pixels.length === 1 ? m.ativos.pixels[0].id : "";
   desenharConexoes();
+  // Automático: empresa e Página definidas sem ambiguidade -> conecta sem esperar clique
+  if (m.page && !m.resultado && !m.enviando) concluirMeta();
 }
 function htmlMeta() {
   const m = estado.meta;
@@ -1230,6 +1232,7 @@ function htmlMeta() {
     if (r.parceiro) itens.push(st(r.parceiro.ok, r.parceiro.ok ? (r.parceiro.ja ? "Orbe Media já era parceira da Página" : "Orbe Media adicionada como parceira da Página") : "Parceria da Página: " + esc(r.parceiro.erro || "")));
     (r.contas || []).forEach((c) => itens.push(st(c.ok, c.ok ? `Conta de anúncios ${esc(c.id)} liberada para a Orbe Media` : `Conta ${esc(c.id)}: ${esc(c.erro || "")}`)));
     if (r.pixel) itens.push(st(r.pixel.ok, r.pixel.ok ? "Pixel compartilhado com a Orbe Media" : "Pixel: " + esc(r.pixel.erro || "")));
+    if (r.instagram) itens.push(st(r.instagram.ok, r.instagram.ok ? `Instagram @${esc(r.instagram.usuario || "")} ligado` : "Instagram: " + esc(r.instagram.erro || "")));
     const falhou = Object.values(r).flat().some((x) => x && x.ok === false);
     return `<ul class="fb-res">${itens.join("")}</ul>` + (falhou ? `<p class="nota">O que deu ✗ pode ser feito pelos passos seguintes, do jeito manual.</p>` : "") +
       `<div class="acoes-cx"><button type="button" class="btn btn-fantasma btn-p" id="cx-meta-refazer">Refazer conexão</button></div>`;
@@ -1260,9 +1263,11 @@ async function concluirMeta() {
   const c = clienteAtual();
   if (data.passos.bm?.ok) { c.bm_id = String(m.bm); }
   if (data.passos.gravar?.ok) c.page_id = String(m.page);
+  if (data.passos.instagram?.ok && data.passos.instagram.usuario) c.ig_usuario = data.passos.instagram.usuario;
   estado.fbResultado = data.pagina ? { pagina: data.pagina, passos: { webhook: data.passos.webhook || { ok: false }, parceiro: data.passos.parceiro || { ok: false }, gravar: data.passos.gravar || { ok: false } } } : null;
   desenharConexoes();
-  verificarConexoes(true);
+  await verificarConexoes(true);
+  estado.cxPasso = null; desenharConexoes();
 }
 function passosConexoes() {
   const c = clienteAtual(); if (!c) return null;
@@ -1278,7 +1283,7 @@ function passosConexoes() {
     const temPagina = !!(bm && (o.paginas || []).length);
     const temConta = (o.contas || []).length > 0;
     L.push({ k: "meta", feito: temPagina, titulo: "Conectar com a Meta",
-      texto: "Entre com o Facebook e escolha a sua empresa e a Página. Eu dou o acesso de parceiro à Orbe, sem você precisar copiar IDs.",
+      texto: "Entre com o Facebook. O painel encontra a sua empresa, a Página e o Instagram e já dá o acesso de parceiro à Orbe, sem você copiar nada.",
       achados: (o.paginas || []).map((p) => p.nome),
       corpo: `<div id="cx-meta">${htmlMeta()}</div><p class="nota"><a href="#" id="cx-manual">Prefere fazer tudo manualmente?</a></p>` });
     if (!propria) L.push({ k: "conta", feito: temConta, titulo: "Conta de anúncios",
@@ -1383,7 +1388,11 @@ async function verificarConexoes(silencioso) {
   const { data, error } = await sb.functions.invoke("verificar-onboarding", { body: { cliente: c.id } });
   b.disabled = false; b.textContent = "Verificar agora";
   if (error || !data?.ok) { if (!silencioso) toast(data?.erro || "Não foi possível verificar agora. Tente de novo em instantes.", 6000); return; }
+  const antes = passosConexoes()?.[estado.cxPasso];
   c.onboarding = data; c.onboarding_verificado_em = new Date().toISOString();
+  // Automático: o passo que o cliente estava fazendo foi confirmado pela Meta -> avança sozinho
+  const L = passosConexoes(); const agora = L?.find((x) => x.k === antes?.k);
+  if (antes && !antes.feito && agora?.feito) { if (silencioso) toast("✓ " + agora.titulo + " confirmado"); estado.cxPasso = primeiroPendente(L); }
   desenharConexoes(); atualizarAvisoWa();
   if (!silencioso) toast(data.completo ? "Tudo certo! Conexões concluídas." : "Verificação concluída");
 }
@@ -1395,7 +1404,7 @@ $("#cx-passos").addEventListener("change", (e) => {
   const m = estado.meta; if (!m) return;
   const id = e.target.id, v = e.target.value;
   if (id === "cx-meta-bm") { m.bm = v; m.page = ""; m.ativos = null; if (v) carregarAtivosMeta(); else desenharConexoes(); }
-  if (id === "cx-meta-page") { m.page = v; desenharConexoes(); }
+  if (id === "cx-meta-page") { m.page = v; if (v) concluirMeta(); else desenharConexoes(); }
   if (id === "cx-meta-conta") m.conta = v;
   if (id === "cx-meta-pixel") m.pixel = v;
 });
