@@ -1189,7 +1189,7 @@ function iniciarEventos(pageId) {
 
 // ---------- Conexão única com a Meta (login → empresa, Página, conta de anúncios e pixel) ----------
 // Até a Meta aprovar pages_show_list/pages_manage_metadata, só contas com função no app conseguem usar: mostra só para a agência.
-const META_LOGIN_LIBERADO = false;
+const META_LOGIN_LIBERADO = true;
 function metaVisivel() { return META_LOGIN_LIBERADO || estado.papel === "agencia"; }
 function conectarMeta(b) {
   if (!window.FB) { carregarFB().catch(() => {}); return toast("Carregando o login da Meta… clique de novo em 2 segundos.", 4000); }
