@@ -46,10 +46,27 @@ async function assinaturaValida(corpo: string, cabecalho: string | null) {
   return false;
 }
 
-// Deduplicação: a Meta pode reenviar o mesmo evento
+// Erro de gravação não pode ficar em silêncio: registra em webhook_erros (só service role lê)
+// e no log da função. Nunca lança — o retorno 200 para a Meta continua igual.
+async function registrarErroWebhook(clienteId: string | null, canal: string | null, etapa: string, erro: unknown, contato: string | null = null) {
+  const e = erro as { code?: string; message?: string } | null;
+  console.error(`Webhook: erro em ${etapa}`, e?.code ?? "", e?.message ?? String(erro));
+  try {
+    await supabase.from("webhook_erros").insert({
+      cliente_id: clienteId, canal, etapa,
+      codigo: e?.code ?? null, mensagem: (e?.message ?? String(erro)).slice(0, 500), contato,
+    });
+  } catch (_) { /* tabela indisponível: o console.error acima é o rastro */ }
+}
+
+// Deduplicação: a Meta pode reenviar o mesmo evento.
+// Só a chave duplicada (23505) quer dizer "já processada"; outro erro não descarta a mensagem.
 async function jaProcessada(idMensagem: string) {
   const { error } = await supabase.from("mensagens_processadas").insert({ wa_message_id: idMensagem });
-  return !!error;
+  if (!error) return false;
+  if (error.code === "23505") return true;
+  await registrarErroWebhook(null, null, "deduplicacao", error, idMensagem);
+  return false;
 }
 
 type Contato =
@@ -70,10 +87,11 @@ async function registrarLead(
     : ["fb_psid", contato.fb_psid];
 
   // Um lead por contato e canal: se já existe (em qualquer status), atualiza em vez de duplicar
-  const { data: existente } = await supabase.from("leads")
+  const { data: existente, error: erroBusca } = await supabase.from("leads")
     .select("id, origem, status, ultima_mensagem_em, vendido_em")
     .eq("cliente_id", clienteId).eq("canal", contato.canal).eq(chave[0], chave[1])
     .order("criado_em", { ascending: true }).limit(1).maybeSingle();
+  if (erroBusca) await registrarErroWebhook(clienteId, contato.canal, "buscar_lead", erroBusca, chave[1]);
 
   if (existente) {
     const update: Record<string, unknown> = {};
@@ -92,7 +110,10 @@ async function registrarLead(
     // Atribui ao anúncio: contato sem origem que clicou num anúncio, ou contato reaberto
     // (perdido/comprador) que voltou por um anúncio novo — a próxima venda conta para esse anúncio
     if (anuncio && (existente.origem !== "anuncio" || update.status === "negociando")) Object.assign(update, anuncio);
-    if (Object.keys(update).length) await supabase.from("leads").update(update).eq("id", existente.id);
+    if (Object.keys(update).length) {
+      const { error: erroUpdate } = await supabase.from("leads").update(update).eq("id", existente.id);
+      if (erroUpdate) await registrarErroWebhook(clienteId, contato.canal, "atualizar_lead", erroUpdate, chave[1]);
+    }
     return;
   }
 
@@ -110,6 +131,8 @@ async function registrarLead(
   // Duas mensagens ao mesmo tempo: a outra já criou o lead, então só atualiza
   if (error?.code === "23505" && tentativa === 0) {
     await registrarLead(clienteId, contato, quando, anuncio, perfil, 1);
+  } else if (error) {
+    await registrarErroWebhook(clienteId, contato.canal, "criar_lead", error, chave[1]);
   }
 }
 
@@ -356,7 +379,7 @@ Deno.serve(async (req) => {
       }
     }
   } catch (e) {
-    console.error("Erro ao processar webhook:", e);
+    await registrarErroWebhook(null, null, "processar_webhook", e);
   }
   // Sempre 200 para a Meta não ficar reenviando
   return new Response("OK", { status: 200 });

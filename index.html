@@ -6,6 +6,8 @@
 <title>Orbe Tracking</title>
 <meta name="theme-color" content="#f6f4fb">
 <meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
 <style>:root{color-scheme:light}:root[data-tema="escuro"]{color-scheme:dark}
 .btn-fb{background:#1877F2;color:#fff;border:0}
 .btn-fb:hover{filter:brightness(1.08)}
@@ -507,7 +509,7 @@ button.etq.on.etq-iaparou{background:rgba(212,35,75,.14);color:var(--verm);borde
           <div class="grafico" id="graf-leads"></div>
         </div>
         <div class="bloco">
-          <h3>Faturamento por dia</h3>
+          <h3>Retorno em R$ por dia</h3>
           <div class="desc">Vendas registradas, pela data da venda</div>
           <div class="grafico" id="graf-fat"></div>
         </div>
@@ -548,7 +550,7 @@ button.etq.on.etq-iaparou{background:rgba(212,35,75,.14);color:var(--verm);borde
           <div class="canais" id="rel-msg"></div>
         </div>
         <div class="bloco">
-          <h3>Faturamento</h3>
+          <h3>Retorno em R$</h3>
           <div class="desc">Vendas marcadas no Orbe Tracking, atribuídas ao anúncio</div>
           <div class="canais" id="rel-fat"></div>
         </div>
@@ -562,7 +564,7 @@ button.etq.on.etq-iaparou{background:rgba(212,35,75,.14);color:var(--verm);borde
         <h2 class="secao-tit" style="margin:0" id="rel-tit-lista">Resultado das campanhas</h2>
       </div>
       <div class="tabela-wrap"><table id="tabela-rel"></table></div>
-      <p class="nota">Valor gasto, impressões e mensagens vêm do Meta Ads. Vendas e faturamento são as vendas marcadas aqui no Orbe Tracking, atribuídas ao anúncio que trouxe o lead. Anúncios com o mesmo nome em conjuntos diferentes aparecem somados. Leads orgânicos aparecem na linha "Orgânico / sem anúncio".</p>
+      <p class="nota">Valor gasto, impressões e mensagens vêm do Meta Ads. Vendas e retorno em R$ são as vendas marcadas aqui no Orbe Tracking, atribuídas ao anúncio que trouxe o lead. Anúncios com o mesmo nome em conjuntos diferentes aparecem somados. Leads orgânicos aparecem na linha "Orgânico / sem anúncio".</p>
     </div>
     <!-- ORBIA -->
     <div id="aba-orbia" class="hide">
@@ -591,10 +593,10 @@ button.etq.on.etq-iaparou{background:rgba(212,35,75,.14);color:var(--verm);borde
               <div class="val"><span id="orb-conv">—</span> <small>de <span id="orb-lim">—</span></small></div>
               <div class="orb-barra" id="orb-barra"><i style="width:0"></i></div>
               <p>Passou do limite, as conversas novas ficam com o atendimento humano até virar o mês.</p></div>
-            <div class="orb-card"><div class="rot">Gasto de IA no mês</div>
+            <div class="orb-card" id="orb-card-gasto"><div class="rot">Gasto de IA no mês</div>
               <div class="val" id="orb-gasto">—</div><p id="orb-gasto-nota"></p></div>
           </div>
-          <div class="orb-card"><div class="rot">Conta de IA (OpenRouter)</div>
+          <div class="orb-card hide" id="orb-card-conta"><div class="rot">Conta de IA (OpenRouter)</div>
             <p id="orb-conta" style="color:var(--texto);font-size:14px;margin-top:8px">—</p>
             <div class="orb-acoes"><button class="btn btn-roxo btn-p" id="orb-oauth" type="button">Conectar OpenRouter</button>
               <a class="btn btn-fantasma btn-p hide" id="orb-credito" href="https://openrouter.ai/settings/credits" target="_blank" rel="noopener" style="text-decoration:none">Colocar crédito</a></div>
@@ -651,7 +653,7 @@ button.etq.on.etq-iaparou{background:rgba(212,35,75,.14);color:var(--verm);borde
   <form class="modal" id="form-venda">
     <h2>Registrar venda</h2>
     <p id="venda-quem"></p>
-    <label class="rot" for="venda-valor">Valor</label>
+    <label class="rot" for="venda-valor">Retorno em R$</label>
     <div class="prefixo"><span>R$</span><input id="venda-valor" class="campo" inputmode="decimal" placeholder="0,00" required></div>
     <label class="rot" for="venda-data">Quando foi a venda?</label>
     <input id="venda-data" class="campo" type="date" required>
@@ -1504,7 +1506,7 @@ $("#btn-novidades").addEventListener("click", () => {
   const idx = NOVIDADES.findIndex((n) => n.id === vista);
   const novas = idx === -1 ? NOVIDADES.length : idx;
   const ia = estado.iaParou || [];
-  const alertaIA = ia.length ? `<div class="nv"><b style="color:#e5484d">Atenção: a IA parou em ${ia.length} conversa${ia.length > 1 ? "s" : ""}</b><small>Chave de IA sem saldo, no teto ou fora do ar</small><p>Estes leads estão esperando o vendedor: ${ia.map((l) => esc(tituloLead(l))).join(", ")}. Responda pelo WhatsApp e mova o lead de "Novo" para o alerta sumir. Para a Orbia voltar nas próximas conversas, coloque crédito na conta do OpenRouter (aba Orbia).</p>${estado.pushPendente === "ativar" ? `<a class="link-push" data-ativar-push>Receber isso no celular</a>` : ""}</div>` : "";
+  const alertaIA = ia.length ? `<div class="nv"><b style="color:#e5484d">Atenção: a IA parou em ${ia.length} conversa${ia.length > 1 ? "s" : ""}</b><small>${estado.papel === "agencia" ? "Chave de IA sem saldo, no teto ou fora do ar" : "A Orbe Media já foi avisada"}</small><p>Estes leads estão esperando o vendedor: ${ia.map((l) => esc(tituloLead(l))).join(", ")}. Responda pelo WhatsApp e mova o lead de "Novo" para o alerta sumir.${estado.papel === "agencia" ? " Para a Orbia voltar nas próximas conversas, confira o crédito na conta do OpenRouter (aba Orbia)." : ""}</p>${estado.pushPendente === "ativar" ? `<a class="link-push" data-ativar-push>Receber isso no celular</a>` : ""}</div>` : "";
   const ps = estado.pushPendente;
   const cartaoPush = ps === "ativar" ? `<div class="nv nv-push"><b>Receba aviso no celular</b><p>Quando a IA parar de responder um cliente, o celular avisa na hora.</p><button id="btn-push" class="btn btn-roxo" type="button">Ativar avisos</button><p id="push-status" class="mudo" style="margin-top:8px"></p></div>`
     : ps === "ios" ? `<div class="nv nv-push"><b>Receba aviso no celular</b><p>Quando a IA parar de responder um cliente, o celular avisa na hora. No iPhone (iOS 16.4 ou mais novo):</p><ol><li>Toque em Compartilhar</li><li>Toque em Adicionar à Tela de Início</li><li>Abra o app por lá e toque em Ativar avisos</li></ol></div>`
@@ -1627,7 +1629,7 @@ function desenharKpisLeads() {
     <div class="kpi"><div class="rot">Leads</div><div class="val">${num(L.length)}</div><div class="sub">${num(anuncio)} de anúncio</div></div>
     <div class="kpi"><div class="rot">Em aberto</div><div class="val">${num(L.filter((l) => l.status === "novo" || l.status === "negociando").length)}</div><div class="sub">no funil, sem venda ainda</div></div>
     <div class="kpi lima"><div class="rot">Vendas</div><div class="val">${num(vend.length)}</div><div class="sub">${taxa === null ? "—" : pct(taxa) + " de conversão"}</div></div>
-    <div class="kpi destaque"><div class="rot">Faturamento</div><div class="val">${brl(fat)}</div><div class="sub">${vend.length ? "ticket médio " + brl(fat / vend.length) : "no período"}</div></div>`;
+    <div class="kpi destaque"><div class="rot">Retorno em R$</div><div class="val">${brl(fat)}</div><div class="sub">${vend.length ? "retorno por venda " + brl(fat / vend.length) : "no período"}</div></div>`;
 }
 
 const tagsDoCliente = () => estado.clientes.find((c) => c.id === estado.cliente)?.tags || [];
@@ -1817,7 +1819,7 @@ function abrirVenda(l) {
   if (l.status === "vendido") { toast("Essa venda já foi registrada"); return; }
   estado.leadVenda = l.id;
   const ev = etapaDoTipo("venda");
-  $("#venda-quem").textContent = `${tituloLead(l)} · qual foi o valor da venda?`;
+  $("#venda-quem").textContent = `${tituloLead(l)} · qual foi o retorno dessa venda, em R$?`;
   $("#venda-valor").value = ev?.valor_padrao ? String(ev.valor_padrao).replace(".", ",") : "";
   const hoje = iso(hojeSP());
   $("#venda-data").value = hoje; $("#venda-data").max = hoje;
@@ -1987,7 +1989,7 @@ $("#detalhe").addEventListener("click", async (e) => {
   if (e.target.closest("[data-excluir-lead]")) {
     const vendido = l.status === "vendido" || Number(l.compras || 0) > 0;
     const aviso = `Excluir ${tituloLead(l)} de vez?\n\n` +
-      (vendido ? `Este lead tem venda registrada${l.valor_venda ? " (" + brl(l.valor_venda) + ")" : ""}. A venda será apagada junto e o faturamento do painel diminui.\n\n` : "") +
+      (vendido ? `Este lead tem venda registrada${l.valor_venda ? " (" + brl(l.valor_venda) + ")" : ""}. A venda será apagada junto e o retorno em R$ do painel diminui.\n\n` : "") +
       `• Histórico, observações e eventos do lead também são apagados.\n• Eventos já enviados à Meta não são removidos lá.\n• Se esse contato chamar de novo, entra como lead novo.\n\nNão dá para desfazer.`;
     if (!confirm(aviso)) return;
     const btn = e.target.closest("[data-excluir-lead]"); btn.disabled = true;
@@ -2194,7 +2196,7 @@ function desenharPainel() {
     <div class="kpi"><div class="rot">Leads</div><div class="val">${num(A.leads)}</div><div class="sub">${variacao(A.leads, B.leads)}</div></div>
     <div class="kpi"><div class="rot">Taxa de conversão</div><div class="val">${pct(conv)}</div><div class="sub">${variacao(conv, convB)}</div></div>
     <div class="kpi lima"><div class="rot">Vendas</div><div class="val">${num(A.vendas)}</div><div class="sub">${variacao(A.vendas, B.vendas)}</div></div>
-    <div class="kpi destaque"><div class="rot">Faturamento</div><div class="val">${brl(A.faturamento)}</div><div class="sub">${variacao(A.faturamento, B.faturamento) || (A.vendas ? "ticket médio " + brl(A.faturamento / A.vendas) : "no período")}</div></div>`;
+    <div class="kpi destaque"><div class="rot">Retorno em R$</div><div class="val">${brl(A.faturamento)}</div><div class="sub">${variacao(A.faturamento, B.faturamento) || (A.vendas ? "retorno por venda " + brl(A.faturamento / A.vendas) : "no período")}</div></div>`;
   const cpl = div(A.gasto, A.leads_anuncio), cplB = div(B.gasto, B.leads_anuncio);
   const cpv = div(A.gasto, A.vendas_anuncio), cpvB = div(B.gasto, B.vendas_anuncio);
   const roas = div(A.faturamento_anuncio, A.gasto), roasB = div(B.faturamento_anuncio, B.gasto);
@@ -2202,7 +2204,7 @@ function desenharPainel() {
     <div class="kpi"><div class="rot">Investido em anúncios</div><div class="val">${brl(A.gasto)}</div><div class="sub">${num(A.impressoes)} impressões</div></div>
     <div class="kpi"><div class="rot">Custo por lead de anúncio</div><div class="val">${cpl === null ? "—" : brl(cpl)}</div><div class="sub">${variacao(cpl, cplB, true) || num(A.leads_anuncio) + " leads de anúncio"}</div></div>
     <div class="kpi"><div class="rot">Custo por venda</div><div class="val">${cpv === null ? "—" : brl(cpv)}</div><div class="sub">${variacao(cpv, cpvB, true) || num(A.vendas_anuncio) + " vendas de anúncio"}</div></div>
-    <div class="kpi"><div class="rot">ROAS</div><div class="val">${roas === null ? "—" : roas.toFixed(2).replace(".", ",") + "x"}</div><div class="sub">${variacao(roas, roasB) || "faturamento de anúncio ÷ investido"}</div></div>`;
+    <div class="kpi"><div class="rot">ROAS</div><div class="val">${roas === null ? "—" : roas.toFixed(2).replace(".", ",") + "x"}</div><div class="sub">${variacao(roas, roasB) || "retorno de anúncio ÷ investido"}</div></div>`;
 
   const SERIES = [
     { k: "anuncio", rot: "Anúncio", cor: "var(--s-anuncio)" },
@@ -2212,8 +2214,8 @@ function desenharPainel() {
   $("#leg-leads").innerHTML = SERIES.map((s) => `<span><i style="background:${s.cor}"></i>${s.rot} · ${num(A["leads_" + s.k])}</span>`).join("");
   graficoBarras($("#graf-leads"), P.serie, SERIES, num, (d) =>
     `<b>${diaCurto(d.dia)}</b>${SERIES.map((s) => `<i style="background:${s.cor}"></i>${s.rot}: ${num(d[s.k])}`).join("<br>")}<br>Total: ${num(SERIES.reduce((t, s) => t + d[s.k], 0))}`);
-  graficoBarras($("#graf-fat"), P.serie, [{ k: "faturamento", rot: "Faturamento", cor: "var(--s-valor)" }], brlCurto, (d) =>
-    `<b>${diaCurto(d.dia)}</b>Faturamento: ${brl(d.faturamento)}<br>Vendas: ${num(d.vendas)}${d.gasto ? `<br>Investido: ${brl(d.gasto)}` : ""}`);
+  graficoBarras($("#graf-fat"), P.serie, [{ k: "faturamento", rot: "Retorno em R$", cor: "var(--s-valor)" }], brlCurto, (d) =>
+    `<b>${diaCurto(d.dia)}</b>Retorno em R$: ${brl(d.faturamento)}<br>Vendas: ${num(d.vendas)}${d.gasto ? `<br>Investido: ${brl(d.gasto)}` : ""}`);
 
   desenharFunil(P.funil, A);
   const canais = [["WhatsApp", A.whatsapp], ["Instagram", A.instagram], ["Messenger", A.messenger]];
@@ -2382,7 +2384,7 @@ function desenharDashRel() {
     <div class="kpi"><div class="rot">Investido</div><div class="val">${brl(gasto)}</div><div class="sub">${num(imp)} impressões</div></div>
     <div class="kpi"><div class="rot">Mensagens</div><div class="val">${num(msgs)}</div><div class="sub">${cpm === null ? "sem mensagens" : brl(cpm) + " por mensagem"}</div></div>
     <div class="kpi lima"><div class="rot">Vendas</div><div class="val">${num(vendas)}</div><div class="sub">${cpv === null ? "sem vendas de anúncio" : brl(cpv) + " por venda"}</div></div>
-    <div class="kpi destaque"><div class="rot">ROAS</div><div class="val">${roas === null ? "—" : roas.toFixed(2).replace(".", ",") + "x"}</div><div class="sub">${brl(fat)} faturados · ${num(leads)} leads</div></div>`;
+    <div class="kpi destaque"><div class="rot">ROAS</div><div class="val">${roas === null ? "—" : roas.toFixed(2).replace(".", ",") + "x"}</div><div class="sub">${brl(fat)} de retorno · ${num(leads)} leads</div></div>`;
 
   const nome = (r) => esc(r.rotulo);
   const ranking = (el, campo, fmt, extra) => {
@@ -2396,8 +2398,8 @@ function desenharDashRel() {
   };
   ranking("#rel-gasto", (r) => Number(r.gasto), brl, (r) => `Gasto: ${brl(r.gasto)}<br>${num(r.impressoes)} impressões`);
   ranking("#rel-msg", (r) => Number(r.mensagens), (v) => num(v), (r) => `${num(r.mensagens)} mensagens<br>Custo por mensagem: ${div(r.gasto, r.mensagens) === null ? "—" : brl(div(r.gasto, r.mensagens))}`);
-  ranking("#rel-fat", (r) => Number(r.faturamento), brl, (r) => `Faturamento: ${brl(r.faturamento)}<br>${num(r.vendas)} venda${Number(r.vendas) === 1 ? "" : "s"}`);
-  ranking("#rel-roas", (r) => div(r.faturamento, r.gasto), (v) => v.toFixed(2).replace(".", ",") + "x", (r) => `Investido: ${brl(r.gasto)}<br>Faturado: ${brl(r.faturamento)}`);
+  ranking("#rel-fat", (r) => Number(r.faturamento), brl, (r) => `Retorno em R$: ${brl(r.faturamento)}<br>${num(r.vendas)} venda${Number(r.vendas) === 1 ? "" : "s"}`);
+  ranking("#rel-roas", (r) => div(r.faturamento, r.gasto), (v) => v.toFixed(2).replace(".", ",") + "x", (r) => `Investido: ${brl(r.gasto)}<br>Retorno em R$: ${brl(r.faturamento)}`);
 }
 
 estado.visaoRel = ler("orbe_visao_rel", "anuncio");
@@ -2439,6 +2441,9 @@ async function carregarOrbia() {
   $("#orb-corpo").classList.toggle("hide", !habil);
   if (!habil) return;
   const ag = estado.papel === "agencia";
+  // OpenRouter e gasto de IA são da agência (tokens da Orbe até o limite do plano); o cliente não conecta conta nem coloca crédito.
+  $("#orb-card-conta").classList.toggle("hide", !ag);
+  $("#orb-card-gasto").classList.toggle("hide", !ag);
   document.querySelector(".orb-chip.orb-ag").classList.toggle("hide", !ag);
   if (!ag && estado.orbSub === "agencia") orbSub("resumo");
   $("#orb-status").textContent = c.agente_ativo ? "Ligada" : "Desligada";
@@ -2470,7 +2475,7 @@ async function carregarOrbia() {
   $("#orb-oauth").classList.toggle("hide", !!st.chave && st.chave.origem === "cliente");
   $("#orb-credito").classList.toggle("hide", st.chave?.origem !== "cliente");
   let msg = "", erro = false;
-  if (!st.chave) msg = "Sem conta de IA: conecte o OpenRouter para a Orbia responder.";
+  if (!st.chave) msg = ag ? "Sem conta de IA: conecte o OpenRouter para a Orbia responder." : "A Orbia está sendo configurada pela Orbe Media.";
   else if (st.chave.origem === "cliente") {
     if (u?.erro) { msg = "A conta do OpenRouter não respondeu. Pode estar sem crédito ou a conexão foi removida."; erro = true; }
     else if (u?.saldo != null && u.saldo < 0.5) { msg = `Saldo do OpenRouter acabando (US$ ${Number(u.saldo).toFixed(2)}). Sem crédito, a Orbia para de responder e passa as conversas para o vendedor.`; erro = true; }
@@ -2478,7 +2483,7 @@ async function carregarOrbia() {
     else if (u && u.limite == null) msg = "A chave não tem teto mensal. Defina um limite (sugestão: US$ 25) na chave, no OpenRouter.";
   }
   const av = $("#orb-aviso"); av.className = "orb-aviso" + (erro ? " erro" : "") + (msg ? "" : " hide");
-  av.innerHTML = esc(msg) + (erro && st.chave?.origem === "cliente" ? ' <a href="https://openrouter.ai/settings/credits" target="_blank" rel="noopener">Colocar crédito</a>' : "");
+  av.innerHTML = esc(ag ? msg : (erro ? "A Orbia está temporariamente indisponível e as conversas ficam com o atendimento humano. A Orbe Media já foi avisada." : msg)) + (ag && erro && st.chave?.origem === "cliente" ? ' <a href="https://openrouter.ai/settings/credits" target="_blank" rel="noopener">Colocar crédito</a>' : "");
   estado.orbiaAtencao = erro || (st.chave == null && c.agente_ativo); atualizarAbaOrbia();
 }
 function orbSub(nome) {
