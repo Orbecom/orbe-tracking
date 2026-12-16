@@ -1798,7 +1798,7 @@ function desenharDetalhe(l, hist, evs) {
   const quem = { manual: "manual", sistema: "automático", automatico: "automático", api: "integração" };
   $("#detalhe").innerHTML = `
     <div class="det-topo">
-      <div><h2 id="det-titulo">${esc(tituloLead(l))}</h2><div class="lead-meta">${selosLead(l)} ${tagCanal(l)} ${tagOrigem(l)}</div></div>
+      <div><h2 id="det-titulo">${esc(tituloLead(l))}</h2><div class="lead-meta">${selosLead(l)} ${tagCanal(l)} ${tagOrigem(l)} ${etiquetas(l)}</div></div>
       <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
     </div>
     <dl class="det-info">
