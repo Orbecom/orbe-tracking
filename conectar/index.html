@@ -14,7 +14,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>@font-face{font-family:"Etna";src:url("/orbia/Etna.ttf") format("truetype");font-display:swap}</style>
 <style>
 :root{
   --bg:#f6f4fb; --card:#ffffff; --card2:#f1ecfb; --line:#e3daf2;
@@ -35,18 +36,18 @@
   --verm:#ff5c7a; --ok:#9be15d; --ok-bg:rgba(155,225,93,.12); --verm-bg:rgba(255,92,122,.12); --wa:#4ade80;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--texto);font:16px/1.55 "Open Sans",system-ui,sans-serif;
+body{margin:0;background:var(--bg);color:var(--texto);font:15px/1.55 "Open Sans",system-ui,sans-serif;
   min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:32px 16px}
 main{width:100%;max-width:520px}
-.marca{display:flex;align-items:center;gap:10px;margin-bottom:24px;font:700 15px "Unbounded",sans-serif;letter-spacing:.02em}
+.marca{display:flex;align-items:center;gap:10px;margin-bottom:24px;font:400 15px "Etna","Archivo Black",sans-serif;letter-spacing:.02em}
 .marca img{height:52px;width:auto;display:block;margin-left:-6px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px 24px;box-shadow:0 1px 3px rgba(40,20,80,.06)}
-h1{font:700 22px/1.25 "Unbounded",sans-serif;margin:0 0 6px}
+h1{font:400 22px/1.25 "Etna","Archivo Black",sans-serif;margin:0 0 6px}
 .sub{color:var(--mut);margin:0 0 22px}
 ol{margin:0 0 24px;padding:0;list-style:none;counter-reset:p}
 ol li{counter-increment:p;position:relative;padding:0 0 14px 40px}
 ol li::before{content:counter(p);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;
-  background:var(--card2);color:var(--roxo2);font:700 13px/28px "Unbounded",sans-serif;text-align:center}
+  background:var(--card2);color:var(--roxo2);font:400 13px/28px "Etna","Archivo Black",sans-serif;text-align:center}
 ol li b{display:block}
 ol li span{color:var(--mut);font-size:14.5px}
 button.principal,a.principal{width:100%;border:0;border-radius:14px;padding:16px 18px;cursor:pointer;
