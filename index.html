@@ -148,6 +148,10 @@ main{max-width:1180px;margin:0 auto;padding:22px 20px 80px}
 .tag-ig{background:var(--t-ig-bg);color:var(--t-ig)}
 .tag-ms{background:#e7f0ff;color:#0866ff}
 [data-tema="escuro"] .tag-ms{background:#0f2447;color:#7fb0ff}
+/* Selos do card (prioridade visual: Comprou > Voltou > Novo) */
+.tag-comprou{background:var(--lima);color:#120a1f}
+.tag-voltou{background:transparent;border:1px solid var(--amar);color:var(--amar);padding:2px 7px}
+.tag-novo{background:var(--roxo);color:#fff}
 .etq{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--texto)}
 button.etq{cursor:pointer;font-family:inherit}
 button.etq:not(.on){background:transparent;color:var(--mut)}
@@ -1559,11 +1563,25 @@ function contatoLead(l) {
     ? `<a class="wa" href="https://instagram.com/${esc(l.ig_username)}" target="_blank" rel="noopener">@${esc(l.ig_username)}</a>` : `<span>perfil do Instagram</span>`;
   return `<a class="wa" href="https://wa.me/${esc(String(l.wa_id).replace(/\D/g, ""))}" target="_blank" rel="noopener">${esc(fone(l.wa_id))}</a>`;
 }
-function tagCompras(l) {
-  const compras = Number(l.compras || 0);
-  if (compras > 0 && l.status !== "vendido") return `<span class="tag tag-manual">Já comprou${compras > 1 ? " " + compras + "x" : ""}</span>`;
-  if (l.status === "vendido" && compras > 1) return `<span class="tag tag-manual">${compras}ª compra</span>`;
-  return "";
+// Selos do card, sem mudar as fases do funil. Prioridade visual (ordem e cor):
+// Comprou > Voltou > Novo. Novo e Voltou nunca aparecem juntos.
+// - Comprou: venda registrada (compras > 0 ou status vendido); acompanha o card
+//   mesmo quando ele volta para "negociando" ao chamar de novo.
+// - Novo: lead de anúncio dentro da janela de 7 dias desde a entrada (criado_em).
+// - Voltou: última mensagem mais de 7 dias depois da entrada, ou seja, chamou
+//   de novo depois da janela. (Não há campo de data de atribuição/retorno no
+//   banco; criado_em é o primeiro contato e ultima_mensagem_em, o mais recente.)
+function selosLead(l) {
+  const DIA = 86400000, JANELA = 7 * DIA, agora = Date.now();
+  const criado = Date.parse(l.criado_em), ultima = Date.parse(l.ultima_mensagem_em || l.criado_em);
+  const compras = Number(l.compras || 0), selos = [];
+  if (compras > 0 || l.status === "vendido")
+    selos.push(`<span class="tag tag-comprou" title="Já comprou: venda registrada${compras > 1 ? " (" + compras + " compras)" : ""}">Comprou${compras > 1 ? " " + compras + "x" : ""}</span>`);
+  if (Number.isFinite(criado) && Number.isFinite(ultima) && ultima - criado > JANELA)
+    selos.push(`<span class="tag tag-voltou" title="Chamou de novo depois de 7 dias da entrada">Voltou</span>`);
+  else if (l.origem === "anuncio" && Number.isFinite(criado) && agora - criado >= 0 && agora - criado <= JANELA)
+    selos.push(`<span class="tag tag-novo" title="Lead de anúncio dentro da janela de 7 dias">Novo</span>`);
+  return selos.join(" ");
 }
 // Seletor de etapa (sem a etapa de venda: venda tem botão próprio, porque pede valor e data)
 function seletorEtapa(l, atributo = "data-etapa") {
@@ -1588,15 +1606,12 @@ function desenharLeads() {
       ? `<div class="vendido-box"><div class="vendido-valor">${brl(l.valor_venda)}</div>
            <button class="link" data-desfazer="${l.id}">desfazer venda</button></div>`
       : `${seletorEtapa(l)}<button class="btn btn-lima btn-p" data-vender="${l.id}">${esc(nomeVenda())}</button>`;
-    // Contato antigo que chamou de novo depois de mais de 1 dia
-    const voltou = l.ultima_mensagem_em && (new Date(l.ultima_mensagem_em) - new Date(l.criado_em)) > 86400000;
     return `<div class="lead">
       <div>
-        <div class="lead-nome"><button class="abrir" data-abrir="${l.id}">${esc(tituloLead(l))}</button> ${tagCanal(l)} ${tagOrigem(l)} ${tagCompras(l)} ${etiquetas(l)}</div>
+        <div class="lead-nome"><button class="abrir" data-abrir="${l.id}">${esc(tituloLead(l))}</button> ${selosLead(l)} ${tagCanal(l)} ${tagOrigem(l)} ${etiquetas(l)}</div>
         <div class="lead-meta">
           ${contatoLead(l)}
           <span>${tempoRel(l.ultima_mensagem_em || l.criado_em)}</span>
-          ${voltou ? `<span>· voltou a chamar</span>` : ""}
           ${l.anuncio_titulo ? `<span>· ${esc(l.anuncio_titulo)}</span>` : ""}
         </div>
       </div>
@@ -1615,7 +1630,7 @@ function desenharKanban(lista) {
       <div class="coluna-tit">${esc(e.nome)}<span>${cards.length}</span></div>
       ${cards.map((l) => `<button class="cartao" draggable="true" data-abrir="${l.id}" data-arrastar="${l.id}">
         <b>${esc(tituloLead(l))}</b>
-        <div class="tags">${tagCanal(l)} ${tagOrigem(l)} ${etiquetas(l)}</div>
+        <div class="tags">${selosLead(l)} ${tagCanal(l)} ${tagOrigem(l)} ${etiquetas(l)}</div>
         <div class="meta">${tempoRel(l.ultima_mensagem_em || l.criado_em)}${l.anuncio_titulo ? " · " + esc(l.anuncio_titulo) : ""}</div>
         ${l.status === "vendido" ? `<div class="valor">${brl(l.valor_venda)}</div>` : ""}
       </button>`).join("")}
@@ -1783,7 +1798,7 @@ function desenharDetalhe(l, hist, evs) {
   const quem = { manual: "manual", sistema: "automático", automatico: "automático", api: "integração" };
   $("#detalhe").innerHTML = `
     <div class="det-topo">
-      <div><h2 id="det-titulo">${esc(tituloLead(l))}</h2><div class="lead-meta">${tagCanal(l)} ${tagOrigem(l)} ${tagCompras(l)}</div></div>
+      <div><h2 id="det-titulo">${esc(tituloLead(l))}</h2><div class="lead-meta">${selosLead(l)} ${tagCanal(l)} ${tagOrigem(l)} ${etiquetas(l)}</div></div>
       <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
     </div>
     <dl class="det-info">
